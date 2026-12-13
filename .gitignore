@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+venv/
+ascii-terminal-studio/output/*
+!ascii-terminal-studio/output/.gitkeep
+ascii-terminal-studio/presets/user_config.json

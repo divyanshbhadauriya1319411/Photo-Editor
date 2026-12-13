@@ -1,0 +1,10 @@
+{
+  "rose-gold": {
+    "stops": ["#14040a", "#5b2338", "#d9837a", "#ffc2a8", "#fff0df"],
+    "accent": "#ffb997"
+  },
+  "teal-film": {
+    "stops": ["#010507", "#07313a", "#1b7f88", "#8fe0d8", "#f2fffb"],
+    "accent": "#9be7df"
+  }
+}

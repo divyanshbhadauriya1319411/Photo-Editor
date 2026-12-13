@@ -1,0 +1,4636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PHOSPHOR-IX // AI Lens &amp; Image Studio</title>
+  <style>
+    :root {
+      /* Obsidian Studio & Camera-First Palette */
+      --bg-chassis: #060709;
+      --bg-glass: rgba(15, 18, 24, 0.78);
+      --bg-glass-strong: rgba(12, 15, 20, 0.90);
+      --bg-module: rgba(20, 24, 32, 0.72);
+      --bg-screen: #050a05;
+      --border-hairline: rgba(255, 255, 255, 0.09);
+      --border-subtle: rgba(255, 255, 255, 0.06);
+
+      --text-primary: #F0F4F8;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      /* Reactive Phosphor & Lens Accent */
+      --accent: #00E676;
+      --accent-rgb: 0, 230, 118;
+      --glow: rgba(0, 230, 118, 0.55);
+      --bg-tint: rgba(0, 230, 118, 0.08);
+      --cta-mint: #00E676;
+
+      /* CRT Optics */
+      --scanline-opacity: 0.35;
+      --crt-curvature: 14px;
+      --crt-vignette: 0.72;
+      --wipe-pos: 50%;
+
+      /* Typography & Motion */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Mono', 'SF Mono', 'Consolas', monospace;
+      --ease-spring: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: #080A0D;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: #080A0D;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.view-studio {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body.view-home .studio-shell,
+    body.view-home .toast-stack {
+      display: none !important;
+    }
+
+    body.view-studio .landing-page {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       0. LANDING / HOME PAGE EXPERIENCE
+       ========================================================================= */
+    .landing-page {
+      position: relative;
+      width: 100%;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 75% 18%, rgba(0, 230, 118, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 15% 65%, rgba(0, 229, 255, 0.06) 0%, transparent 40%),
+        #080A0D;
+      color: var(--text-primary);
+      overflow-x: hidden;
+      user-select: text;
+    }
+
+    .landing-nav {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      width: 100%;
+      background: rgba(8, 10, 13, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .landing-nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      height: 64px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .landing-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #F0F4F8;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .landing-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .landing-link {
+      padding: 7px 12px;
+      border-radius: 999px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color var(--ease-spring), background var(--ease-spring);
+    }
+
+    .landing-link:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .landing-cta {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: none;
+      background: #00E676;
+      color: #04120A;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0, 230, 118, 0.35);
+      transition: transform var(--ease-spring), box-shadow var(--ease-spring), filter var(--ease-spring);
+    }
+
+    .landing-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(0, 230, 118, 0.5);
+      filter: brightness(1.05);
+    }
+
+    .landing-cta.secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+      text-decoration: none;
+    }
+
+    .landing-cta.secondary:hover {
+      border-color: rgba(0, 230, 118, 0.5);
+      background: rgba(0, 230, 118, 0.1);
+      box-shadow: none;
+    }
+
+    .landing-section {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 56px 20px;
+    }
+
+    /* Hero Section */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 40px;
+      align-items: center;
+      padding-top: 40px;
+      padding-bottom: 44px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(0, 230, 118, 0.1);
+      border: 1px solid rgba(0, 230, 118, 0.32);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #00E676;
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 4.4vw, 52px);
+      line-height: 1.08;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #F8FAFC;
+    }
+
+    .hero-title span {
+      color: #00E676;
+      text-shadow: 0 0 28px rgba(0, 230, 118, 0.35);
+    }
+
+    .hero-sub {
+      margin: 0 0 26px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      max-width: 540px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-actions .landing-cta {
+      height: 46px;
+      padding: 0 22px;
+      font-size: 14px;
+    }
+
+    .hero-preview-card {
+      position: relative;
+      padding: 12px;
+      border-radius: 22px;
+      background: rgba(16, 20, 26, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.75),
+        0 0 56px rgba(0, 230, 118, 0.16);
+      cursor: zoom-in;
+      transition: transform var(--ease-spring), border-color var(--ease-spring);
+    }
+
+    .hero-preview-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(0, 230, 118, 0.45);
+    }
+
+    .hero-preview-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+    }
+
+    .hero-float-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: center;
+    }
+
+    .float-cap-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(8, 10, 13, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .float-cap-badge strong { color: #00E676; }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 26px;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #00E676;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .section-desc {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text-secondary);
+      max-width: 660px;
+    }
+
+    /* Interactive 5-Step Product Tour */
+    .tour-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tour-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .tour-tab {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(16, 20, 26, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      text-align: left;
+      cursor: pointer;
+      transition: all var(--ease-spring);
+    }
+
+    .tour-tab:hover {
+      border-color: rgba(0, 230, 118, 0.4);
+      color: var(--text-primary);
+    }
+
+    .tour-tab[aria-selected="true"] {
+      background: rgba(0, 230, 118, 0.12);
+      border-color: #00E676;
+      color: var(--text-primary);
+      box-shadow: 0 0 24px rgba(0, 230, 118, 0.14);
+    }
+
+    .tour-tab-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #00E676;
+    }
+
+    .tour-tab-label {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tour-stage {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 24px;
+      align-items: center;
+      padding: 18px;
+      border-radius: 22px;
+      background: rgba(16, 20, 26, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .tour-media-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #050709;
+      cursor: zoom-in;
+    }
+
+    .tour-media-wrap img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tour-media-wrap:hover img { transform: scale(1.02); }
+
+    .zoom-hint-pill {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(8, 10, 13, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #fff;
+      pointer-events: none;
+    }
+
+    .tour-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 6px;
+    }
+
+    .tour-step-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 230, 118, 0.14);
+      border: 1px solid rgba(0, 230, 118, 0.35);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #00E676;
+    }
+
+    .tour-copy h3 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.22;
+      font-weight: 800;
+    }
+
+    .tour-copy p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    /* Mobile Swipeable 5-Step Cards */
+    .tour-mobile-cards {
+      display: none;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .tour-mobile-cards::-webkit-scrollbar { display: none; }
+
+    .tour-m-card {
+      flex: 0 0 86%;
+      scroll-snap-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(16, 20, 26, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .tour-m-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 10px;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    /* 3 Capability Sections (#ai-lenses, #ascii-crt, #export-formats) */
+    .feature-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .pillar-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px;
+      border-radius: 20px;
+      background: rgba(16, 20, 26, 0.85);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: border-color var(--ease-spring), transform var(--ease-spring);
+    }
+
+    .pillar-card:hover {
+      border-color: rgba(0, 230, 118, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .pillar-card h3 { margin: 0 0 8px; font-size: 19px; font-weight: 700; }
+    .pillar-card p { margin: 0 0 12px; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
+
+    .pillar-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pillar-tag {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-primary);
+    }
+
+    .landing-footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Click-to-Zoom Lightbox Modal */
+    .lightbox-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 6, 9, 0.88);
+      backdrop-filter: blur(12px);
+    }
+    .lightbox-modal.open { display: flex; }
+
+    .lightbox-card {
+      width: min(1040px, 100%);
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(16, 20, 26, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85);
+    }
+
+    .lightbox-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lightbox-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #00E676;
+    }
+
+    .lightbox-img-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #050709;
+    }
+
+    .lightbox-img-box img {
+      max-width: 100%;
+      max-height: 70dvh;
+      object-fit: contain;
+      display: block;
+    }
+
+    .lightbox-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 28px; padding-top: 24px; }
+      .tour-tabs { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; padding-bottom: 4px; }
+      .tour-stage { grid-template-columns: 1fr; }
+      .feature-pillars { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 767px) {
+      .landing-links { display: none; }
+      .landing-nav-inner { padding: 0 14px; }
+      .landing-logo { font-size: 11.5px; }
+      .landing-cta { height: 36px; padding: 0 14px; font-size: 12px; }
+      .landing-section { padding: 36px 14px; }
+      .tour-tabs, .tour-stage { display: none; }
+      .tour-mobile-cards { display: flex; }
+    }
+
+    /* =========================================================================
+       STUDIO SHELL (Camera-First Fluid Grid)
+       ========================================================================= */
+    .studio-shell {
+      position: relative;
+      display: grid;
+      grid-template-rows: calc(56px + env(safe-area-inset-top, 0px)) 1fr;
+      grid-template-columns: 1fr 300px;
+      grid-template-areas:
+        "header header"
+        "stage inspector";
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 38% 46%, var(--bg-tint) 0%, rgba(6, 7, 9, 0.96) 60%, #040507 100%);
+      transition: background 250ms ease;
+    }
+
+    body.inspector-collapsed .studio-shell {
+      grid-template-columns: 1fr 0px;
+    }
+
+    body.cinema-mode .studio-shell {
+      grid-template-rows: 0px 1fr;
+      grid-template-columns: 1fr 0px;
+    }
+
+    /* =========================================================================
+       1. MINIMALIST FLOATING TOP BAR (56px)
+       ========================================================================= */
+    .top-bar {
+      grid-area: header;
+      height: calc(56px + env(safe-area-inset-top, 0px));
+      padding: env(safe-area-inset-top, 0px) 16px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(10, 12, 16, 0.84);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-hairline);
+      z-index: 50;
+      overflow: hidden;
+      transition: height var(--ease-spring), opacity var(--ease-spring);
+    }
+
+    body.cinema-mode .top-bar {
+      height: 0;
+      opacity: 0;
+      border-bottom: 0;
+      pointer-events: none;
+    }
+
+    .bar-left, .bar-center, .bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .bar-left { flex: 0 1 auto; }
+    .bar-center { flex: 0 0 auto; }
+    .bar-right { flex: 0 0 auto; }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent), 0 0 14px var(--glow);
+      flex-shrink: 0;
+      transition: background var(--ease-spring), box-shadow var(--ease-spring);
+    }
+
+    .brand-name {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .brand-short { display: none; }
+
+    .telemetry-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .telemetry-chip strong { color: var(--accent); font-weight: 700; }
+
+    /* Segmented 3-Tab Engine Switcher */
+    .mode-pill-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .mode-tab {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--ease-spring);
+    }
+
+    .mode-tab svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .mode-tab:hover { color: var(--text-primary); }
+
+    .mode-tab[aria-selected="true"] {
+      background: rgba(var(--accent-rgb), 0.18);
+      border-color: rgba(var(--accent-rgb), 0.55);
+      color: var(--accent);
+      box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.18);
+    }
+
+    /* Header Icon & Save Pills */
+    .icon-pill-btn {
+      position: relative;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--ease-spring);
+    }
+
+    .icon-pill-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .icon-pill-btn:hover {
+      border-color: rgba(var(--accent-rgb), 0.55);
+      background: rgba(var(--accent-rgb), 0.12);
+    }
+
+    .icon-pill-btn.active {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.2);
+      color: var(--accent);
+    }
+
+    .count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(var(--accent-rgb), 0.2);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .save-cta-pill {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--cta-mint);
+      color: #04120A;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 18px rgba(0, 230, 118, 0.35);
+      transition: transform var(--ease-spring), box-shadow var(--ease-spring), filter var(--ease-spring);
+    }
+
+    .save-cta-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(0, 230, 118, 0.5);
+      filter: brightness(1.06);
+    }
+
+    .save-cta-pill:active { transform: scale(0.97); }
+    .save-cta-pill svg { width: 14px; height: 14px; }
+
+    /* =========================================================================
+       2. CAMERA-FIRST FULL-BLEED VIEWPORT STAGE
+       ========================================================================= */
+    .camera-viewport {
+      grid-area: stage;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      overflow: hidden;
+    }
+
+    .crt-screen {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-screen);
+      border-radius: 24px;
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+      cursor: grab;
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.8),
+        inset 0 0 48px rgba(0, 0, 0, 0.9),
+        inset 0 0 14px rgba(var(--accent-rgb), 0.08);
+      transition: border-radius var(--ease-spring);
+    }
+
+    .crt-screen.panning { cursor: grabbing; }
+
+    .crt-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      will-change: transform;
+      animation: crtFlicker 7s infinite steps(1, end);
+    }
+
+    body.mode-style .crt-stage { animation: none; }
+
+    @keyframes crtFlicker {
+      0%, 100% { opacity: 0.992; }
+      6% { opacity: 0.974; }
+      7% { opacity: 0.996; }
+      45% { opacity: 0.984; }
+      46% { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .crt-stage { animation: none; }
+    }
+
+    #asciiCanvas, #styleCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+    }
+
+    #asciiCanvas { filter: drop-shadow(0 0 16px rgba(var(--accent-rgb), 0.16)); }
+    body.mode-style #asciiCanvas { display: none; }
+    body:not(.mode-style) #styleCanvas { display: none; }
+
+    /* Original Source Canvas for Split Wipe AND Hold-for-Original */
+    #sourceCompareCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      pointer-events: none;
+      border-radius: 6px;
+      clip-path: inset(0 calc(100% - var(--wipe-pos)) 0 0);
+    }
+
+    .crt-screen.split-active #sourceCompareCanvas { display: block; }
+    .crt-screen.hold-original #sourceCompareCanvas {
+      display: block;
+      clip-path: inset(0 0 0 0) !important;
+      z-index: 11;
+    }
+
+    .hold-badge {
+      position: absolute;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fff;
+      display: none;
+      pointer-events: none;
+    }
+
+    .crt-screen.hold-original .hold-badge { display: block; }
+
+    /* Wipe Handle Overlay */
+    .wipe-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      display: none;
+    }
+
+    .crt-screen.split-active:not(.hold-original) .wipe-overlay { display: block; }
+
+    .wipe-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--wipe-pos);
+      width: 2px;
+      transform: translateX(-50%);
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent), 0 0 24px var(--glow);
+      pointer-events: auto;
+      cursor: ew-resize;
+    }
+
+    .wipe-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(15, 18, 24, 0.92);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 16px var(--glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .wipe-tag {
+      position: absolute;
+      top: 64px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(8, 9, 11, 0.78);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .wipe-tag.before { left: 16px; }
+    .wipe-tag.after { right: 16px; color: var(--accent); }
+
+    /* CRT Shader Overlays */
+    .crt-scanlines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      opacity: var(--scanline-opacity);
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.6) 2px,
+        rgba(0, 0, 0, 0.6) 4px
+      );
+      transition: opacity var(--ease-spring);
+    }
+
+    body.mode-style .crt-scanlines { opacity: 0; }
+
+    .crt-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9;
+      opacity: var(--crt-vignette);
+      background: radial-gradient(
+        ellipse at center,
+        rgba(0, 0, 0, 0) 56%,
+        rgba(0, 0, 0, 0.36) 84%,
+        rgba(0, 0, 0, 0.82) 100%
+      );
+    }
+
+    body.mode-style .crt-vignette { opacity: 0.18; }
+
+    .crt-glass-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      background: radial-gradient(
+        115% 65% at 18% 6%,
+        rgba(255, 255, 255, 0.04) 0%,
+        transparent 58%
+      );
+    }
+
+    /* =========================================================================
+       FLOATING OVERLAY PILLS ON STAGE CORNERS
+       ========================================================================= */
+    .stage-overlay-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .overlay-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .glass-pill {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(12, 15, 20, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--ease-spring);
+    }
+
+    .glass-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    .glass-pill:hover {
+      border-color: rgba(var(--accent-rgb), 0.55);
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+
+    .glass-pill.active {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.22);
+      color: var(--accent);
+      box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.25);
+    }
+
+    .zoom-pill-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      height: 36px;
+      border-radius: 999px;
+      background: rgba(12, 15, 20, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .zoom-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--ease-spring);
+    }
+
+    .zoom-btn:hover { color: var(--text-primary); }
+    .zoom-btn.active {
+      background: rgba(var(--accent-rgb), 0.2);
+      color: var(--accent);
+    }
+
+    /* Coordinate Inspector (Desktop hover) */
+    .coord-inspector {
+      position: absolute;
+      left: 14px;
+      bottom: 144px;
+      z-index: 16;
+      pointer-events: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(10, 12, 16, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      opacity: 0;
+      transition: opacity var(--ease-spring);
+    }
+
+    .coord-inspector.visible { opacity: 1; }
+    .coord-inspector strong { color: var(--accent); }
+
+    /* =========================================================================
+       CENTER-BOTTOM SNAPCHAT-STYLE FLOATING LENS CAROUSEL & SHUTTER RING
+       ========================================================================= */
+    .lens-dock-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 20px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(to top, rgba(4, 5, 7, 0.88) 0%, rgba(4, 5, 7, 0.45) 62%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .lens-pre-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .tune-pill-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(15, 18, 24, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--ease-spring);
+    }
+
+    .tune-pill-btn:hover {
+      border-color: rgba(var(--accent-rgb), 0.55);
+      color: var(--accent);
+    }
+
+    .tune-pill-btn svg { width: 14px; height: 14px; }
+
+    .carousel-shutter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 860px;
+      pointer-events: auto;
+    }
+
+    /* Central Shutter / Generate Ring */
+    .shutter-wrap {
+      position: relative;
+      flex-shrink: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body:not(.mode-ascii) .shutter-wrap,
+    .shutter-wrap.cam-active {
+      display: flex;
+    }
+
+    .shutter-btn {
+      position: relative;
+      appearance: none;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      background: rgba(15, 18, 24, 0.5);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+      transition: transform var(--ease-spring), border-color var(--ease-spring);
+    }
+
+    .shutter-btn:hover { transform: scale(1.06); }
+    .shutter-btn:active { transform: scale(0.94); }
+
+    .shutter-core {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 18px var(--glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #04120A;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      transition: all var(--ease-spring);
+    }
+
+    .shutter-btn.generating .shutter-core {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: #ff4d4f;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(255, 77, 79, 0.55);
+    }
+
+    .shutter-ring-svg {
+      position: absolute;
+      inset: -5px;
+      width: 78px;
+      height: 78px;
+      pointer-events: none;
+      transform: rotate(-90deg);
+      opacity: 0;
+      transition: opacity var(--ease-spring);
+    }
+
+    .shutter-btn.generating .shutter-ring-svg { opacity: 1; }
+
+    .shutter-ring-arc {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-dasharray: 226;
+      stroke-dashoffset: 160;
+      animation: shutterSpin 1.1s linear infinite;
+    }
+
+    @keyframes shutterSpin {
+      0% { transform-origin: center; transform: rotate(0deg); }
+      100% { transform-origin: center; transform: rotate(360deg); }
+    }
+
+    /* Horizontal Touch-Scrollable Circular Lens Carousel */
+    .lens-carousel {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      overflow-x: auto;
+      overflow-y: visible;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px 14px 4px;
+      scrollbar-width: none;
+      max-width: 100%;
+    }
+
+    .lens-carousel::-webkit-scrollbar { display: none; }
+
+    .lens-item {
+      appearance: none;
+      flex: 0 0 auto;
+      scroll-snap-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: transform var(--ease-spring), color var(--ease-spring);
+    }
+
+    .lens-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 18, 24, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform var(--ease-spring), border-color var(--ease-spring), box-shadow var(--ease-spring);
+    }
+
+    .lens-circle svg { width: 24px; height: 24px; }
+
+    .lens-item:hover .lens-circle {
+      transform: scale(1.07);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .lens-item.active {
+      color: var(--text-primary);
+    }
+
+    .lens-item.active .lens-circle {
+      transform: scale(1.15);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.25), 0 0 22px var(--glow);
+    }
+
+    .lens-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .lens-kind-dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+
+    /* =========================================================================
+       3. TOP-CENTER FLOATING PILL TOAST (with animated shimmer)
+       ========================================================================= */
+    .toast-stack {
+      position: fixed;
+      top: calc(68px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 85;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast {
+      position: relative;
+      overflow: hidden;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(14, 17, 23, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 18px rgba(var(--accent-rgb), 0.16);
+      animation: toastPillIn var(--ease-spring);
+      text-align: center;
+    }
+
+    .toast.loading::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.22), transparent);
+      animation: shimmerSlide 1.2s infinite ease-in-out;
+    }
+
+    .toast.error {
+      border-color: rgba(255, 85, 85, 0.65);
+      color: #ff9999;
+    }
+
+    @keyframes toastPillIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes shimmerSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* =========================================================================
+       4. RIGHT INSPECTOR GLASS PANEL (Desktop >1024px) & BOTTOM SHEET (<=1024px)
+       ========================================================================= */
+    .inspector-dock {
+      grid-area: inspector;
+      width: 300px;
+      height: 100%;
+      min-height: 0;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-left: 1px solid var(--border-hairline);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 60;
+      transition: transform var(--ease-spring), opacity var(--ease-spring);
+    }
+
+    body.inspector-collapsed .inspector-dock,
+    body.cinema-mode .inspector-dock {
+      transform: translateX(300px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .inspector-dock::-webkit-scrollbar { width: 5px; }
+    .inspector-dock::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+
+    .sheet-handle-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 0 4px;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+
+    .sheet-pill {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    .sheet-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    .hw-module {
+      background: var(--bg-module);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .module-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+
+    .module-tag.online { color: var(--accent); }
+
+    /* Mode-Conditional Visibility */
+    .ascii-only { display: flex; }
+    .style-only { display: none; }
+    body.mode-style .ascii-only { display: none; }
+    body.mode-style .style-only { display: flex; }
+    body.mode-hybrid .ascii-only { display: flex; }
+    body.mode-hybrid .style-only { display: flex; }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .hw-btn {
+      appearance: none;
+      flex: 1;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--ease-spring);
+    }
+
+    .hw-btn:hover:not(:disabled) {
+      border-color: rgba(var(--accent-rgb), 0.55);
+      background: rgba(var(--accent-rgb), 0.14);
+    }
+
+    .hw-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hw-btn.active {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.2);
+      color: var(--accent);
+    }
+    .hw-btn.primary {
+      border-color: rgba(var(--accent-rgb), 0.65);
+      background: rgba(var(--accent-rgb), 0.22);
+      color: var(--accent);
+    }
+    .hw-btn.danger {
+      border-color: rgba(255, 85, 85, 0.5);
+      background: rgba(255, 85, 85, 0.15);
+      color: #ff9494;
+    }
+
+    /* Offline Setup Banner */
+    .backend-banner {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 176, 0, 0.1);
+      border: 1px solid rgba(255, 176, 0, 0.35);
+      font-size: 11px;
+      color: #ffd37a;
+    }
+    .backend-banner.visible { display: flex; }
+    .backend-banner code {
+      display: block;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.45);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #fff;
+      overflow-x: auto;
+    }
+
+    /* Sample Gallery Chips */
+    .sample-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .sample-chip {
+      appearance: none;
+      min-height: 34px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all var(--ease-spring);
+    }
+
+    .sample-chip:hover { color: var(--text-primary); border-color: rgba(var(--accent-rgb), 0.4); }
+    .sample-chip.active {
+      background: rgba(var(--accent-rgb), 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* History Filmstrip (6-Slot) inside Drawer/Inspector */
+    .history-filmstrip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .history-empty {
+      grid-column: 1 / -1;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .film-thumb {
+      position: relative;
+      appearance: none;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      transition: all var(--ease-spring);
+    }
+
+    .film-thumb.active {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.16);
+      color: var(--accent);
+    }
+
+    .film-thumb img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 5px;
+      display: block;
+    }
+
+    /* Sliders & Inputs */
+    .fader-row { display: flex; flex-direction: column; gap: 5px; }
+    .fader-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; }
+    .fader-head label { color: var(--text-secondary); font-weight: 500; }
+    .fader-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #060709;
+      box-shadow: 0 0 10px var(--glow);
+      cursor: pointer;
+      transition: transform var(--ease-spring);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #060709;
+      box-shadow: 0 0 10px var(--glow);
+      cursor: pointer;
+    }
+
+    .hw-select, .hw-input, .hw-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(6, 7, 9, 0.85);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+      transition: border-color var(--ease-spring);
+    }
+
+    .hw-select, .hw-input { min-height: 36px; }
+    .hw-textarea { resize: vertical; min-height: 52px; font-family: var(--font-sans); line-height: 1.4; }
+    .hw-input { color: var(--accent); }
+    .hw-select:focus, .hw-input:focus, .hw-textarea:focus { border-color: var(--accent); }
+
+    .gen-progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(var(--accent-rgb), 0.28);
+    }
+    .gen-progress-wrap.active { display: flex; }
+    .gen-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+    }
+    .gen-progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .gen-progress-bar {
+      width: 42%;
+      height: 100%;
+      background: var(--accent);
+      animation: shimmerSlide 1.1s infinite ease-in-out;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    /* Cinema Mode Exit Pill & Drop Overlay */
+    .cinema-exit-pill {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      right: 14px;
+      z-index: 70;
+      display: none;
+    }
+    body.cinema-mode .cinema-exit-pill { display: inline-flex; }
+
+    .drop-overlay {
+      position: absolute;
+      inset: 14px;
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2px dashed var(--accent);
+      border-radius: 18px;
+      background: rgba(5, 10, 5, 0.9);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--ease-spring);
+    }
+    .drop-overlay.visible { opacity: 1; }
+
+    /* Shortcuts Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 5, 7, 0.78);
+      backdrop-filter: blur(8px);
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: min(420px, 100%);
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--border-hairline);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .shortcut-list {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 14px;
+      font-size: 12.5px;
+      align-items: center;
+    }
+    .kbd {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+       1) Tablet (768px - 1024px) & Mobile (< 768px) -> Swipeable Bottom Sheet
+       2) Mobile (< 768px) -> Full-bleed edge-to-edge + 44px touch targets + 16px inputs
+       ========================================================================= */
+    @media (max-width: 1180px) {
+      .telemetry-chip { display: none; }
+    }
+
+    @media (max-width: 1024px) {
+      .studio-shell {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "header"
+          "stage";
+      }
+
+      /* Transform Right Inspector into Swipeable Glassmorphic Bottom Sheet */
+      .inspector-dock {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: auto;
+        max-height: 80dvh;
+        border-left: none;
+        border-top: 1px solid var(--border-hairline);
+        border-radius: 24px 24px 0 0;
+        padding: 4px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+        background: var(--bg-glass-strong);
+        transform: translateY(105%);
+        opacity: 1;
+        pointer-events: none;
+        box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.8);
+      }
+
+      body.sheet-open .inspector-dock {
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      body.sheet-open .sheet-backdrop {
+        display: block;
+      }
+
+      .sheet-handle-bar { display: flex; }
+
+      /* Minimum 44px touch targets */
+      .hw-btn, .sample-chip, .glass-pill, .tune-pill-btn, .icon-pill-btn {
+        min-height: 44px;
+      }
+      .zoom-pill-bar { height: 44px; }
+      .zoom-btn { height: 36px; }
+    }
+
+    @media (max-width: 767px) {
+      .top-bar {
+        padding: env(safe-area-inset-top, 0px) 8px 0;
+        gap: 4px;
+      }
+
+      .bar-left { flex: 0 0 auto; gap: 4px; }
+      .bar-center, .bar-right { gap: 4px; }
+
+      .brand-badge {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .brand-full, .brand-short { display: none; }
+
+      .mode-tab {
+        height: 28px;
+        padding: 0 7px;
+        font-size: 10.5px;
+      }
+      .mode-tab svg { display: none; }
+
+      .icon-pill-btn {
+        height: 32px;
+        min-width: 32px;
+        padding: 0 6px;
+        gap: 3px;
+      }
+      .count-badge {
+        font-size: 9px;
+        padding: 1px 4px;
+      }
+      .btn-label-desktop { display: none; }
+
+      .save-cta-pill {
+        height: 32px;
+        padding: 0 9px;
+        font-size: 11px;
+        gap: 4px;
+      }
+
+      /* Keep top stage corner pills on one crisp row */
+      .stage-overlay-top {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+      .overlay-cluster {
+        gap: 4px;
+        flex-wrap: nowrap;
+      }
+      .glass-pill {
+        height: 34px;
+        min-height: 34px;
+        padding: 0 8px;
+        font-size: 11px;
+      }
+      .glass-pill-label-hide-sm { display: none; }
+      .zoom-pill-bar {
+        height: 34px;
+        padding: 2px;
+      }
+      .zoom-btn {
+        height: 28px;
+        padding: 0 7px;
+        font-size: 10.5px;
+      }
+      .zoom-btn[data-zoom="1.5"] { display: none; }
+
+      .toast-stack {
+        top: calc(108px + env(safe-area-inset-top, 0px));
+      }
+
+      /* Full-bleed edge-to-edge camera viewport on Mobile */
+      .camera-viewport { padding: 0; }
+      .crt-screen {
+        border-radius: 0;
+        border: none;
+      }
+
+      .coord-inspector { display: none; }
+
+      /* Prevent iOS Safari input auto-zoom */
+      .hw-select, .hw-input, .hw-textarea {
+        font-size: 16px;
+        min-height: 44px;
+      }
+
+      .lens-circle {
+        width: 60px;
+        height: 60px;
+      }
+      .shutter-btn {
+        width: 64px;
+        height: 64px;
+      }
+      .shutter-core {
+        width: 46px;
+        height: 46px;
+      }
+      .shutter-ring-svg {
+        width: 74px;
+        height: 74px;
+      }
+    }
+  </style>
+</head>
+<body class="view-home mode-ascii">
+  <!-- =======================================================================
+       0. LANDING / HOME PAGE EXPERIENCE
+       ======================================================================= -->
+  <div class="landing-page" id="landingPage">
+    <nav class="landing-nav" aria-label="Main Navigation">
+      <div class="landing-nav-inner">
+        <a href="#top" class="landing-logo">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>PHOSPHOR-IX // STUDIO</span>
+        </a>
+
+        <div class="landing-links">
+          <a href="#how-it-works" class="landing-link" data-tour-jump="0">How It Works</a>
+          <a href="#ai-lenses" class="landing-link" data-tour-jump="1">AI Lenses</a>
+          <a href="#ascii-crt" class="landing-link" data-tour-jump="2">ASCII CRT</a>
+          <a href="#export-formats" class="landing-link" data-tour-jump="4">Export Formats</a>
+        </div>
+
+        <button type="button" class="landing-cta" id="navLaunchBtn">Launch Studio →</button>
+      </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="landing-section hero-grid" id="top">
+      <div>
+        <div class="hero-badge">FREE • REAL-TIME AI LENS &amp; ASCII CRT ENGINE</div>
+        <h1 class="hero-title">Turn Any Photo or Webcam into <span>AI Art &amp; Retro ASCII CRT.</span></h1>
+        <p class="hero-sub">
+          Transform portraits and live camera feeds into 3D Pixar, Anime, Chibi, Pop Art, Claymation, or glowing phosphor ASCII matrices—100% in your browser.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="landing-cta" id="heroLaunchBtn">Open Live Studio</button>
+          <a href="#how-it-works" class="landing-cta secondary">See How It Works ↓</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="hero-preview-card" id="heroPreviewCard" title="Click to zoom Hybrid Fusion preview">
+          <img src="assets/showcase/step4.png" alt="Hybrid AI Style to ASCII CRT Fusion Showcase" data-step-index="3" />
+          <div class="hero-float-badges">
+            <span class="float-cap-badge"><strong>60 FPS</strong> Live Webcam</span>
+            <span class="float-cap-badge"><strong>5</strong> AI Lenses</span>
+            <span class="float-cap-badge"><strong>PNG • GIF • MP4 • TXT</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE 5-STEP WORKFLOW SHOWCASE -->
+    <section class="landing-section" id="how-it-works">
+      <div class="section-head">
+        <span class="section-kicker">5-Step Product Tour</span>
+        <h2 class="section-title">From Camera Frame to Stylized Art &amp; Phosphor Matrix</h2>
+        <p class="section-desc">Explore every stage of the pipeline—click any step or zoom the live UI previews to inspect controls in detail.</p>
+      </div>
+
+      <div class="tour-shell">
+        <div class="tour-tabs" role="tablist" aria-label="Workflow Steps" id="tourTabs"></div>
+
+        <div class="tour-stage" id="tourStage">
+          <div class="tour-media-wrap" id="tourMediaWrap" title="Click to zoom full-screen">
+            <img id="tourImage" src="assets/showcase/step1.png" alt="Step 01 showcase" loading="lazy" />
+            <span class="zoom-hint-pill">Click to Zoom</span>
+          </div>
+          <div class="tour-copy">
+            <span class="tour-step-pill" id="tourStepPill">STEP 01 // LOAD YOUR SOURCE</span>
+            <h3 id="tourTitle">Upload Any Photo or Start Live Webcam</h3>
+            <p id="tourDesc">Drag and drop images, pick from built-in sample portraits, or stream 1080p webcam video directly on laptop, tablet, or mobile.</p>
+            <button type="button" class="landing-cta" id="tourCtaBtn">Try Live Capture →</button>
+          </div>
+        </div>
+
+        <!-- Mobile Swipeable Cards (< 768px) -->
+        <div class="tour-mobile-cards" id="tourMobileCards"></div>
+      </div>
+    </section>
+
+    <!-- CAPABILITY PILLARS -->
+    <section class="landing-section">
+      <div class="feature-pillars">
+        <article class="pillar-card" id="ai-lenses">
+          <div>
+            <span class="section-kicker">02 // Generative AI Lenses</span>
+            <h3>5 Signature Style Engines</h3>
+            <p>Restyle portraits or live camera captures with adjustable likeness vs. creativity, optional custom prompts, and an instant Hold-for-Original &amp; Split comparison slider.</p>
+            <div class="pillar-tags">
+              <span class="pillar-tag">3D Pixar</span>
+              <span class="pillar-tag">Anime &amp; Manga</span>
+              <span class="pillar-tag">Chibi</span>
+              <span class="pillar-tag">Comic Pop</span>
+              <span class="pillar-tag">Claymation</span>
+            </div>
+          </div>
+          <button type="button" class="landing-cta secondary" data-launch-mode="style" style="width:100%;">Open AI Lenses →</button>
+        </article>
+
+        <article class="pillar-card" id="ascii-crt">
+          <div>
+            <span class="section-kicker">01 &amp; 03 // ASCII CRT &amp; Hybrid</span>
+            <h3>60 FPS Phosphor Terminal</h3>
+            <p>Convert raw footage or AI-stylized artwork straight into glowing CRT matrices with custom character ramps, scanlines, bloom, curvature, and 8 phosphor themes.</p>
+            <div class="pillar-tags">
+              <span class="pillar-tag">Phosphor Green</span>
+              <span class="pillar-tag">Amber CRT</span>
+              <span class="pillar-tag">Matrix Rain</span>
+              <span class="pillar-tag">Hybrid Fusion</span>
+            </div>
+          </div>
+          <button type="button" class="landing-cta secondary" data-launch-mode="ascii" style="width:100%;">Open ASCII CRT →</button>
+        </article>
+
+        <article class="pillar-card" id="export-formats">
+          <div>
+            <span class="section-kicker">05 // Studio Export Pipeline</span>
+            <h3>Print, Text &amp; Loop Exports</h3>
+            <p>Save full-resolution PNG/WebP stills, copy thousands of ASCII characters in one click, record WebM loops, or render high-res GIF &amp; MP4 exports via Python backend.</p>
+            <div class="pillar-tags">
+              <span class="pillar-tag">Hi-Res PNG</span>
+              <span class="pillar-tag">Raw .TXT</span>
+              <span class="pillar-tag">Animated GIF</span>
+              <span class="pillar-tag">MP4 / WebM</span>
+            </div>
+          </div>
+          <button type="button" class="landing-cta secondary" data-launch-mode="hybrid" style="width:100%;">Open Export Studio →</button>
+        </article>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <span>PHOSPHOR-IX // STUDIO • Zero-Dependency Web Canvas + FastAPI AI Studio</span>
+      <span>Responsive across Mobile, Tablet &amp; Desktop</span>
+    </footer>
+  </div>
+
+  <!-- Lightbox Modal for Showcase Images -->
+  <div class="lightbox-modal" id="lightboxModal" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="lightbox-card">
+      <div class="lightbox-top">
+        <span class="lightbox-title" id="lightboxTitle">STEP 01 // LOAD YOUR SOURCE</span>
+        <button type="button" class="hw-btn" id="lightboxCloseBtn" style="flex:0 0 auto;min-height:32px;">ESC</button>
+      </div>
+      <div class="lightbox-img-box">
+        <img id="lightboxImg" src="assets/showcase/step1.png" alt="Showcase Preview" />
+      </div>
+      <div class="lightbox-bottom">
+        <div class="btn-row" style="flex:0 0 auto;">
+          <button type="button" class="hw-btn" id="lightboxPrevBtn" style="min-height:36px;">← Prev</button>
+          <button type="button" class="hw-btn" id="lightboxNextBtn" style="min-height:36px;">Next →</button>
+        </div>
+        <button type="button" class="landing-cta" id="lightboxLaunchBtn" style="height:36px;">Try This Step Live →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="studio-shell" id="studioShell">
+    <!-- 1. MINIMALIST FLOATING TOP BAR (56px) -->
+    <header class="top-bar">
+      <div class="bar-left">
+        <div class="brand-badge" id="studioHomeBtn" title="Back to Home Landing Page" style="cursor:pointer;">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="brand-name brand-full">PHOSPHOR-IX</span>
+          <span class="brand-name brand-short">P-IX</span>
+        </div>
+        <div class="telemetry-chip">
+          <span id="sourceReadout">SRC: PORTRAIT.PNG</span>
+          <span>•</span>
+          <strong id="gridReadout">144×28</strong>
+          <span>•</span>
+          <span id="perfBadge">READY</span>
+        </div>
+      </div>
+
+      <nav class="bar-center" aria-label="Engine Mode">
+        <div class="mode-pill-group" role="tablist">
+          <button type="button" class="mode-tab" role="tab" data-mode="ascii" aria-selected="true" title="01 // ASCII CRT">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>ASCII</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" data-mode="style" aria-selected="false" title="02 // AI STYLE STUDIO">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.2 5L19 10.2l-4.8 2.2L12 17.5l-2.2-5.1L5 10.2l4.8-2.2z"/></svg>
+            <span>AI Lens</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" data-mode="hybrid" aria-selected="false" title="03 // HYBRID: STYLE → ASCII">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg>
+            <span>Hybrid</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="bar-right">
+        <button type="button" class="icon-pill-btn" id="splitBtn" aria-pressed="false" title="Split Compare (C)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          <span class="btn-label-desktop">Split</span>
+        </button>
+        <button type="button" class="icon-pill-btn" id="drawerToggleBtn" title="History &amp; Tune Drawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <span class="count-badge" id="historyBadgeCount">0/6</span>
+        </button>
+        <button type="button" class="icon-pill-btn" id="cinemaBtn" title="Hide UI / Cinema Mode (H)" style="display:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
+        <button type="button" class="save-cta-pill" id="headerExportBtn" title="Save / Export PNG">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Save</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. CAMERA-FIRST FULL-BLEED STAGE -->
+    <main class="camera-viewport" id="crtViewport">
+      <div class="crt-screen" id="crtScreen">
+        <div class="crt-stage" id="crtStage">
+          <canvas id="asciiCanvas" aria-label="ASCII CRT Output"></canvas>
+          <canvas id="styleCanvas" aria-label="AI Lens Output"></canvas>
+          <canvas id="sourceCompareCanvas" aria-hidden="true"></canvas>
+        </div>
+
+        <div class="crt-scanlines" aria-hidden="true"></div>
+        <div class="crt-vignette" aria-hidden="true"></div>
+        <div class="crt-glass-glare" aria-hidden="true"></div>
+
+        <div class="hold-badge">ORIGINAL</div>
+
+        <!-- Interactive Before/After Wipe Handle -->
+        <div class="wipe-overlay" id="wipeOverlay">
+          <span class="wipe-tag before">ORIGINAL</span>
+          <span class="wipe-tag after" id="wipeAfterTag">ASCII CRT</span>
+          <div class="wipe-line" id="wipeLine">
+            <div class="wipe-handle" aria-label="Drag to compare before and after">↔</div>
+          </div>
+        </div>
+
+        <!-- Floating Canvas Corner Pills -->
+        <div class="stage-overlay-top">
+          <div class="overlay-cluster">
+            <input type="file" id="fileInput" accept="image/*,video/*" hidden />
+            <button type="button" class="glass-pill" id="uploadBtn" title="Upload Photo or Video">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Upload</span>
+            </button>
+            <button type="button" class="glass-pill" id="webcamBtn" aria-pressed="false" title="Toggle Live Camera">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              <span id="webcamPillLabel">Cam</span>
+            </button>
+            <button type="button" class="glass-pill" id="mirrorBtn" aria-pressed="true" style="display:none;" title="Flip Camera Mirror">
+              <span>Flip</span>
+            </button>
+            <button type="button" class="glass-pill" id="pauseBtn" aria-pressed="false" style="display:none;" title="Freeze Frame (Space)">
+              <span>Freeze</span>
+            </button>
+          </div>
+
+          <div class="overlay-cluster">
+            <button type="button" class="glass-pill" id="holdCompareBtn" title="Press and hold to view original">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Hold <span class="glass-pill-label-hide-sm">Original</span></span>
+            </button>
+            <div class="zoom-pill-bar" role="group" aria-label="Viewport Zoom">
+              <button type="button" class="zoom-btn active" data-zoom="fit">Fit</button>
+              <button type="button" class="zoom-btn" data-zoom="1">100%</button>
+              <button type="button" class="zoom-btn" data-zoom="1.5">150%</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coordinate Inspector -->
+        <div class="coord-inspector" id="coordInspector">
+          X:<strong>000</strong> Y:<strong>000</strong> • CHAR:<strong>' '</strong>
+        </div>
+
+        <!-- Snapchat-Inspired Floating Bottom Lens Carousel & Shutter Ring -->
+        <div class="lens-dock-overlay">
+          <div class="lens-pre-actions">
+            <button type="button" class="tune-pill-btn" id="tunePillBtn" title="Tune &amp; Edit Controls">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span>Tune / Edit</span>
+            </button>
+            <button type="button" class="tune-pill-btn style-only" id="sendToAsciiBtn" title="Send stylized lens result to ASCII CRT">
+              <span>Send to ASCII →</span>
+            </button>
+          </div>
+
+          <div class="carousel-shutter-bar">
+            <div class="shutter-wrap" id="shutterWrap">
+              <button type="button" class="shutter-btn" id="shutterBtn" title="Capture / Generate AI Lens Transformation">
+                <svg class="shutter-ring-svg" viewBox="0 0 78 78">
+                  <circle class="shutter-ring-arc" cx="39" cy="39" r="36" />
+                </svg>
+                <span class="shutter-core" id="shutterCore">LENS</span>
+              </button>
+            </div>
+
+            <div class="lens-carousel" id="lensCarousel" role="listbox" aria-label="AI Lenses and CRT Presets"></div>
+          </div>
+        </div>
+
+        <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+          <div style="font-size:16px;font-weight:700;letter-spacing:0.12em;">[ DROP PHOTO OR VIDEO ]</div>
+          <div style="font-size:12px;color:#94A3B8;">JPG, PNG, WebP, GIF, MP4, WebM</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Backdrop for Mobile/Tablet Bottom Sheet -->
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+    <!-- 3. DESKTOP RIGHT INSPECTOR (300px) / MOBILE & TABLET BOTTOM SHEET -->
+    <aside class="inspector-dock" id="inspectorDock" aria-label="Studio Controls">
+      <div class="sheet-handle-bar" id="sheetHandle">
+        <span class="sheet-pill"></span>
+      </div>
+
+      <!-- Offline Server Notice -->
+      <div class="backend-banner" id="backendBanner">
+        <span>AI backend offline — using instant client fallback. To enable APIMODELS:</span>
+        <code>cd ascii-terminal-studio &amp;&amp; uvicorn server:app --port 8000</code>
+        <button type="button" class="hw-btn" id="dismissBannerBtn" style="min-height:30px;">Dismiss</button>
+      </div>
+
+      <!-- SAMPLE GALLERY -->
+      <section class="hw-module">
+        <div class="module-header">
+          <span>Sample Scenes</span>
+          <span class="module-tag" id="providerBadge">CHECKING...</span>
+        </div>
+        <div class="sample-grid" role="group" aria-label="Sample Gallery">
+          <button type="button" class="sample-chip active" data-sample="portrait">Portrait</button>
+          <button type="button" class="sample-chip" data-sample="cyber_city">Cyber City</button>
+          <button type="button" class="sample-chip" data-sample="abstract_wave">Wave Field</button>
+        </div>
+      </section>
+
+      <!-- AI STYLIZATION CONTROLS -->
+      <section class="hw-module style-only">
+        <div class="module-header">
+          <span>AI Lens Tuning</span>
+          <span class="module-tag">APIMODELS</span>
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head">
+            <label for="strengthSlider">Likeness / Creativity</label>
+            <span class="fader-val" id="strengthVal">0.75</span>
+          </div>
+          <input type="range" id="strengthSlider" min="0.30" max="0.95" step="0.05" value="0.75" data-default="0.75" />
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head"><label for="customPromptInput">Custom Prompt</label></div>
+          <textarea id="customPromptInput" class="hw-textarea" placeholder="e.g., cyberpunk neon rain, warm rim lighting"></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="hw-btn primary" id="generateBtn">Generate Lens</button>
+          <button type="button" class="hw-btn danger" id="cancelGenBtn" style="display:none;flex:0 0 auto;">Cancel</button>
+        </div>
+
+        <div class="gen-progress-wrap" id="genProgressWrap">
+          <div class="gen-progress-meta">
+            <span id="genProgressLabel">RENDERING LENS...</span>
+            <span id="genTimerLabel">0.0s</span>
+          </div>
+          <div class="gen-progress-track"><div class="gen-progress-bar"></div></div>
+        </div>
+      </section>
+
+      <!-- HISTORY FILMSTRIP (6-Slot) -->
+      <section class="hw-module">
+        <div class="module-header">
+          <span>Session History</span>
+          <span class="module-tag" id="historyLabel">0 / 6</span>
+        </div>
+        <div class="history-filmstrip" id="historyFilmstrip">
+          <div class="history-empty">Generated AI Lens results appear here</div>
+        </div>
+      </section>
+
+      <!-- ASCII CRT OPTICS & MATRIX -->
+      <section class="hw-module ascii-only">
+        <div class="module-header">
+          <span>ASCII &amp; CRT Optics</span>
+          <span class="module-tag">DBL-CLICK RESET</span>
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head"><label for="densitySlider">Grid Density</label><span class="fader-val" id="densityVal">144</span></div>
+          <input type="range" id="densitySlider" min="32" max="240" step="2" value="144" data-default="144" />
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head"><label for="contrastSlider">Contrast</label><span class="fader-val" id="contrastVal">1.25×</span></div>
+          <input type="range" id="contrastSlider" min="0.40" max="2.60" step="0.05" value="1.25" data-default="1.25" />
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head"><label for="brightnessSlider">Brightness</label><span class="fader-val" id="brightnessVal">+0.00</span></div>
+          <input type="range" id="brightnessSlider" min="-0.50" max="0.50" step="0.02" value="0.00" data-default="0.00" />
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head"><label for="gammaSlider">Gamma</label><span class="fader-val" id="gammaVal">1.00</span></div>
+          <input type="range" id="gammaSlider" min="0.40" max="2.40" step="0.05" value="1.00" data-default="1.00" />
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head"><label for="scanlineSlider">CRT Scanlines</label><span class="fader-val" id="scanlineVal">35%</span></div>
+          <input type="range" id="scanlineSlider" min="0" max="100" step="1" value="35" data-default="35" />
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head"><label for="bloomSlider">Phosphor Bloom</label><span class="fader-val" id="bloomVal">65%</span></div>
+          <input type="range" id="bloomSlider" min="0" max="100" step="1" value="65" data-default="65" />
+        </div>
+
+        <div class="fader-row">
+          <div class="fader-head"><label for="curvatureSlider">Screen Curvature</label><span class="fader-val" id="curvatureVal">28%</span></div>
+          <input type="range" id="curvatureSlider" min="0" max="100" step="1" value="28" data-default="28" />
+        </div>
+      </section>
+
+      <!-- CHARACTER RAMP -->
+      <section class="hw-module ascii-only">
+        <div class="module-header">
+          <span>Character Ramp</span>
+          <span class="module-tag" id="rampModeTag">HI→LO</span>
+        </div>
+        <select id="rampSelect" class="hw-select" aria-label="Ramp Preset">
+          <option value="classic">Classic (@%#*+=-:. )</option>
+          <option value="blocks">Blocks (█▓▒░ )</option>
+          <option value="binary">Binary (10 )</option>
+          <option value="katakana">Matrix Katakana</option>
+          <option value="minimalist">Minimalist (#@+-. )</option>
+        </select>
+        <div class="btn-row">
+          <input type="text" id="rampInput" class="hw-input" value="@%#*+=-:. " spellcheck="false" autocomplete="off" aria-label="Custom ASCII Ramp" style="flex:1;" />
+          <button type="button" class="hw-btn" id="invertBtn" aria-pressed="false" style="flex:0 0 auto;">Invert</button>
+        </div>
+      </section>
+
+      <!-- MULTI-FORMAT EXPORT -->
+      <section class="hw-module">
+        <div class="module-header">
+          <span>Save &amp; Export</span>
+          <span class="module-tag">STUDIO</span>
+        </div>
+        <div class="export-grid">
+          <button type="button" class="hw-btn primary" id="exportPngBtn">Download PNG</button>
+          <button type="button" class="hw-btn" id="exportWebpBtn">Download WebP</button>
+          <button type="button" class="hw-btn" id="copyImageBtn">Copy Image</button>
+          <button type="button" class="hw-btn" id="recordWebmBtn">WebM Loop</button>
+          <button type="button" class="hw-btn ascii-only" id="exportTxtBtn">TXT (ASCII)</button>
+          <button type="button" class="hw-btn ascii-only" id="copyAsciiBtn">Copy Text</button>
+          <button type="button" class="hw-btn ascii-only" id="backendGifBtn">API GIF</button>
+          <button type="button" class="hw-btn ascii-only" id="backendMp4Btn">API MP4</button>
+        </div>
+      </section>
+
+      <!-- SHORTCUTS & THEATER MODE -->
+      <section class="hw-module">
+        <div class="btn-row">
+          <button type="button" class="hw-btn" id="shortcutsBtn">Shortcuts (?)</button>
+          <button type="button" class="hw-btn" id="theaterBtn">Theater (H)</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <button type="button" class="save-cta-pill cinema-exit-pill" id="exitCinemaBtn">Exit Theater (H)</button>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop" id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="shortcutsTitle">KEYBOARD SHORTCUTS</span>
+        <button type="button" class="hw-btn" id="closeModalBtn" style="flex:0 0 auto;min-height:32px;">ESC</button>
+      </div>
+      <div class="shortcut-list">
+        <span class="kbd">Space</span><span>Freeze / resume camera or video</span>
+        <span class="kbd">C</span><span>Toggle Before / After split wipe</span>
+        <span class="kbd">I</span><span>Invert ASCII luminance</span>
+        <span class="kbd">H</span><span>Toggle Theater mode</span>
+        <span class="kbd">1 - 8</span><span>Switch CRT phosphor lenses</span>
+        <span class="kbd">?</span><span>Toggle shortcuts modal</span>
+      </div>
+    </div>
+  </div>
+
+  <video id="mediaVideo" playsinline muted loop hidden></video>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DEFAULT_PORTRAIT_URL = './assets/default_portrait.png';
+
+      const SCREEN_BG = '#050a05';
+      const MONO_FONT = "'JetBrains Mono', 'Fira Code', 'Cascadia Mono', 'SF Mono', 'Consolas', monospace";
+
+      /* =======================================================================
+         1. PRESET MANAGER (8 CRT Lenses + 5 AI Style Lenses + Ramps + Samples)
+         ======================================================================= */
+      const PresetManager = {
+        presets: [
+          { id: 'green',  short: 'Phosphor', backend: 'green',       label: 'Phosphor Green', hex: '#00E676', rgb: [0, 230, 118],   effect: 'none' },
+          { id: 'matrix', short: 'Matrix',   backend: 'green',       label: 'Matrix Rain',    hex: '#00FF41', rgb: [0, 255, 65],    effect: 'matrix' },
+          { id: 'amber',  short: 'Amber',    backend: 'amber',       label: 'Amber CRT',      hex: '#FFB000', rgb: [255, 176, 0],   effect: 'none' },
+          { id: 'cyan',   short: 'Cyan',     backend: 'cyan',        label: 'Cyan Ice',       hex: '#00E5FF', rgb: [0, 229, 255],   effect: 'none' },
+          { id: 'glitch', short: 'Glitch',   backend: 'purple-blue', label: 'Cyber Glitch',   hex: '#FF2A85', rgb: [255, 42, 133],  effect: 'glitch' },
+          { id: 'neon',   short: 'Neon',     backend: 'purple-blue', label: 'Neon Pulse',     hex: '#B44CFF', rgb: [180, 76, 255],  effect: 'pulse' },
+          { id: 'rose',   short: 'Rose',     backend: 'rose-gold',   label: 'Rose Gold',      hex: '#FF5E8E', rgb: [255, 94, 142],  effect: 'none' },
+          { id: 'fire',   short: 'Fire',     backend: 'fire',        label: 'Fire Scan',      hex: '#FF5500', rgb: [255, 85, 0],    effect: 'fire' }
+        ],
+        styles: [
+          {
+            id: 'anime_manga',
+            short: 'Anime',
+            title: 'Anime & Manga',
+            badge: 'CEL',
+            grad: 'linear-gradient(135deg,#ff7eb3,#65d6ff)',
+            svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg>'
+          },
+          {
+            id: 'pixar_3d',
+            short: '3D Pixar',
+            title: '3D Pixar / Disney',
+            badge: '3D',
+            grad: 'linear-gradient(135deg,#ffb36b,#7c6bff)',
+            svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/><path d="M3 12h18"/></svg>'
+          },
+          {
+            id: 'chibi',
+            short: 'Chibi',
+            title: 'Chibi',
+            badge: 'WARP',
+            grad: 'linear-gradient(135deg,#ff9de2,#ffe38f)',
+            svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="10" r="7"/><circle cx="9.5" cy="9.5" r="1" fill="currentColor"/><circle cx="14.5" cy="9.5" r="1" fill="currentColor"/><path d="M9 17c1 2 5 2 6 0"/></svg>'
+          },
+          {
+            id: 'comic_pop_art',
+            short: 'Comic Pop',
+            title: 'Comic / Pop Art',
+            badge: 'POP',
+            grad: 'linear-gradient(135deg,#ff3355,#ffe600)',
+            svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+          },
+          {
+            id: 'claymation',
+            short: 'Claymation',
+            title: 'Claymation / Stop-Mo',
+            badge: 'CLAY',
+            grad: 'linear-gradient(135deg,#e07a5f,#f2cc8f)',
+            svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 16c0-4 3-9 7-9s7 5 7 9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M9 11h6"/></svg>'
+          }
+        ],
+        ramps: {
+          classic:    '@%#*+=-:. ',
+          blocks:     '█▓▒░ ',
+          binary:     '10 ',
+          katakana:   'ｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789.: ',
+          minimalist: '#@+-. '
+        },
+        getPreset(id) { return this.presets.find((p) => p.id === id) || this.presets[0]; },
+        getStyle(id) { return this.styles.find((s) => s.id === id) || this.styles[0]; },
+        generateSampleDataUrl(kind) {
+          const c = document.createElement('canvas');
+          c.width = 640;
+          c.height = 360;
+          const g = c.getContext('2d');
+          if (kind === 'cyber_city') {
+            const sky = g.createLinearGradient(0, 0, 0, 360);
+            sky.addColorStop(0, '#04060c');
+            sky.addColorStop(0.55, '#121c36');
+            sky.addColorStop(1, '#28133a');
+            g.fillStyle = sky;
+            g.fillRect(0, 0, 640, 360);
+            const sun = g.createRadialGradient(320, 145, 10, 320, 145, 110);
+            sun.addColorStop(0, '#ffffff');
+            sun.addColorStop(0.5, '#ff8822');
+            sun.addColorStop(1, 'rgba(255,0,100,0)');
+            g.fillStyle = sun;
+            g.beginPath();
+            g.arc(320, 145, 110, 0, Math.PI * 2);
+            g.fill();
+            const buildings = [
+              [20, 140, 62, 220], [88, 95, 58, 265], [152, 165, 52, 195],
+              [212, 70, 74, 290], [295, 120, 66, 240], [370, 55, 80, 305],
+              [458, 130, 64, 230], [530, 88, 86, 272]
+            ];
+            buildings.forEach(([x, y, w, h], idx) => {
+              g.fillStyle = '#07090f';
+              g.fillRect(x, y, w, h);
+              g.fillStyle = idx % 2 === 0 ? '#70e8ff' : '#ffdf88';
+              for (let wy = y + 12; wy < 335; wy += 14) {
+                for (let wx = x + 8; wx < x + w - 10; wx += 11) {
+                  if (((wx * 7 + wy * 13 + idx) % 5) !== 0) g.fillRect(wx, wy, 5, 7);
+                }
+              }
+            });
+            g.strokeStyle = 'rgba(255,255,255,0.45)';
+            g.lineWidth = 1.5;
+            for (let i = -5; i <= 5; i++) {
+              g.beginPath();
+              g.moveTo(320 + i * 24, 280);
+              g.lineTo(320 + i * 110, 360);
+              g.stroke();
+            }
+          } else {
+            g.fillStyle = '#05070a';
+            g.fillRect(0, 0, 640, 360);
+            for (let layer = 0; layer < 9; layer++) {
+              const amp = 44 + layer * 6;
+              const freq = 0.012 + layer * 0.0012;
+              const yBase = 110 + layer * 22;
+              const shade = Math.round(70 + (layer / 8) * 185);
+              g.strokeStyle = `rgb(${shade}, ${shade}, ${shade})`;
+              g.lineWidth = 4;
+              g.beginPath();
+              for (let x = 0; x <= 640; x += 6) {
+                const y = yBase + Math.sin(x * freq + layer * 0.7) * amp * Math.cos(x * 0.004 - layer * 0.3);
+                if (x === 0) g.moveTo(x, y);
+                else g.lineTo(x, y);
+              }
+              g.stroke();
+            }
+            const orb = g.createRadialGradient(430, 130, 8, 430, 130, 95);
+            orb.addColorStop(0, '#ffffff');
+            orb.addColorStop(0.55, 'rgba(210,210,210,0.45)');
+            orb.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = orb;
+            g.beginPath();
+            g.arc(430, 130, 95, 0, Math.PI * 2);
+            g.fill();
+          }
+          return c.toDataURL('image/png');
+        }
+      };
+
+      /* =======================================================================
+         2. STATE MANAGER
+         ======================================================================= */
+      class StateManager {
+        constructor() {
+          this.state = {
+            engineMode: 'ascii', // 'ascii' | 'style' | 'hybrid'
+            presetId: 'green',
+            styleId: 'anime_manga',
+            strength: 0.75,
+            customPrompt: '',
+            density: 144,
+            contrast: 1.25,
+            brightness: 0.0,
+            gamma: 1.0,
+            scanlines: 35,
+            bloom: 65,
+            curvature: 28,
+            rampKey: 'classic',
+            ramp: PresetManager.ramps.classic,
+            invert: false,
+            sourceType: 'image',
+            sourceVersion: 0,
+            sampleKey: 'portrait',
+            sourceName: 'PORTRAIT.PNG',
+            paused: false,
+            mirror: true,
+            splitCompare: false,
+            holdOriginal: false,
+            wipePercent: 50,
+            zoomMode: 'fit',
+            panX: 0,
+            panY: 0,
+            cinemaMode: false,
+            inspectorCollapsed: false,
+            sheetOpen: false,
+            apiBase: null,
+            backendOnline: false,
+            backendProvider: 'offline',
+            bannerDismissed: false,
+            activeStylizedImg: null,
+            activeStylizedUrl: null,
+            history: []
+          };
+        }
+        get() { return this.state; }
+        update(patch) { Object.assign(this.state, patch); }
+      }
+
+      /* =======================================================================
+         3. CRT SHADER OVERLAY & VIEWPORT TRANSFORM CONTROLLER
+         ======================================================================= */
+      class CrtShaderOverlay {
+        constructor() {
+          this.root = document.documentElement;
+          this.crtScreen = document.getElementById('crtScreen');
+          this.crtStage = document.getElementById('crtStage');
+          this.zoomButtons = Array.from(document.querySelectorAll('.zoom-btn'));
+        }
+
+        applyPresetTheme(preset) {
+          this.root.style.setProperty('--accent', preset.hex);
+          this.root.style.setProperty('--accent-rgb', preset.rgb.join(', '));
+          this.root.style.setProperty('--glow', `rgba(${preset.rgb.join(', ')}, 0.55)`);
+          this.root.style.setProperty('--bg-tint', `rgba(${preset.rgb.join(', ')}, 0.09)`);
+        }
+
+        applyOptics(state) {
+          this.root.style.setProperty('--scanline-opacity', (state.scanlines / 100).toFixed(2));
+          this.root.style.setProperty('--crt-curvature', `${Math.round((state.curvature / 100) * 32)}px`);
+          this.root.style.setProperty('--crt-vignette', (0.35 + (state.curvature / 100) * 0.65).toFixed(2));
+          this.root.style.setProperty('--wipe-pos', `${state.wipePercent}%`);
+          this.crtScreen.classList.toggle('split-active', state.splitCompare);
+          this.crtScreen.classList.toggle('hold-original', state.holdOriginal);
+        }
+
+        applyStageTransform(state, baseW, baseH) {
+          const isMobile = window.innerWidth < 768;
+          const pad = isMobile ? 0 : 12;
+          const availW = Math.max(120, this.crtScreen.clientWidth - pad);
+          const availH = Math.max(120, this.crtScreen.clientHeight - pad);
+          const fitScale = Math.min(availW / baseW, availH / baseH);
+          const totalScale = state.zoomMode === 'fit' ? 1 : parseFloat(state.zoomMode);
+
+          let dispW, dispH;
+          if (state.zoomMode === 'fit') {
+            dispW = Math.floor(baseW * fitScale);
+            dispH = Math.floor(baseH * fitScale);
+          } else {
+            dispW = Math.floor(baseW * totalScale * 0.65);
+            dispH = Math.floor(baseH * totalScale * 0.65);
+          }
+
+          this.crtStage.style.width = `${dispW}px`;
+          this.crtStage.style.height = `${dispH}px`;
+          this.crtStage.style.transform = `translate(${state.panX}px, ${state.panY}px)`;
+          this.zoomButtons.forEach((b) => b.classList.toggle('active', b.dataset.zoom === state.zoomMode));
+        }
+      }
+
+      /* =======================================================================
+         4. STYLE ENGINE (Client Fallback + AI Generated Image Renderer)
+         ======================================================================= */
+      class StyleEngine {
+        constructor(stateMgr, shaderOverlay) {
+          this.stateMgr = stateMgr;
+          this.shader = shaderOverlay;
+          this.canvas = document.getElementById('styleCanvas');
+          this.ctx = this.canvas.getContext('2d', { alpha: false });
+          this.compareCanvas = document.getElementById('sourceCompareCanvas');
+          this.compareCtx = this.compareCanvas.getContext('2d', { alpha: false });
+          this.workCanvas = document.createElement('canvas');
+          this.workCtx = this.workCanvas.getContext('2d', { willReadFrequently: true });
+        }
+
+        syncCompare(w, h, originalCompareSrc, state) {
+          if (!(state.splitCompare || state.holdOriginal) || !originalCompareSrc) return;
+          this.compareCtx.save();
+          this.compareCtx.clearRect(0, 0, w, h);
+          if (originalCompareSrc.mirror) {
+            this.compareCtx.translate(w, 0);
+            this.compareCtx.scale(-1, 1);
+          }
+          this.compareCtx.drawImage(originalCompareSrc.el, 0, 0, w, h);
+          this.compareCtx.restore();
+        }
+
+        renderGeneratedImage(imgEl, originalCompareSrc, applyStage = true) {
+          const s = this.stateMgr.get();
+          const w = imgEl.naturalWidth || imgEl.width;
+          const h = imgEl.naturalHeight || imgEl.height;
+          if (!w || !h) return null;
+
+          if (this.canvas.width !== w || this.canvas.height !== h) {
+            this.canvas.width = w;
+            this.canvas.height = h;
+            if (applyStage) {
+              this.compareCanvas.width = w;
+              this.compareCanvas.height = h;
+            }
+          }
+          if (applyStage) this.shader.applyStageTransform(s, w, h);
+          this.ctx.drawImage(imgEl, 0, 0, w, h);
+          if (applyStage) this.syncCompare(w, h, originalCompareSrc, s);
+          return { w, h, ms: 0 };
+        }
+
+        renderLocalFallback(sourceObj, applyStage = true) {
+          if (!sourceObj) return null;
+          const t0 = performance.now();
+          const s = this.stateMgr.get();
+          const maxTarget = s.sourceType === 'image' ? 680 : 440;
+          let scale = Math.min(maxTarget / sourceObj.width, maxTarget / sourceObj.height);
+          if (Math.max(sourceObj.width, sourceObj.height) < 400) {
+            scale = 400 / Math.max(sourceObj.width, sourceObj.height);
+          }
+          const w = Math.max(120, Math.round(sourceObj.width * scale));
+          const h = Math.max(80, Math.round(sourceObj.height * scale));
+
+          if (this.canvas.width !== w || this.canvas.height !== h) {
+            this.canvas.width = w;
+            this.canvas.height = h;
+            this.workCanvas.width = w;
+            this.workCanvas.height = h;
+            if (applyStage) {
+              this.compareCanvas.width = w;
+              this.compareCanvas.height = h;
+            }
+          }
+          if (applyStage) this.shader.applyStageTransform(s, w, h);
+
+          this.workCtx.save();
+          this.workCtx.clearRect(0, 0, w, h);
+          if (sourceObj.mirror) {
+            this.workCtx.translate(w, 0);
+            this.workCtx.scale(-1, 1);
+          }
+          this.workCtx.drawImage(sourceObj.el, 0, 0, w, h);
+          this.workCtx.restore();
+
+          if (applyStage) this.syncCompare(w, h, sourceObj, s);
+
+          let imgData;
+          try {
+            imgData = this.workCtx.getImageData(0, 0, w, h);
+          } catch (err) {
+            if (err && err.name === 'SecurityError' && typeof window._onCanvasTaintFallback === 'function') {
+              window._onCanvasTaintFallback();
+            }
+            return null;
+          }
+          const d = imgData.data;
+          const out = new Uint8ClampedArray(d.length);
+          const blend = s.strength;
+
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              const p = (y * w + x) * 4;
+              const r = d[p], g = d[p + 1], b = d[p + 2];
+              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              let nr = r, ng = g, nb = b;
+
+              if (s.styleId === 'anime_manga') {
+                const q = Math.round(lum / 52) * 52;
+                const k = lum > 1 ? q / lum : 0;
+                const avg = (r + g + b) / 3;
+                nr = (avg + (r - avg) * 1.35) * k + (q > 170 ? 12 : 4);
+                ng = (avg + (g - avg) * 1.32) * k + (q > 170 ? 6 : 0);
+                nb = (avg + (b - avg) * 1.35) * k + (q < 85 ? 18 : 0);
+              } else if (s.styleId === 'pixar_3d') {
+                const sss = Math.sin((lum / 255) * Math.PI) * 18;
+                const spec = lum > 190 ? ((lum - 190) / 65) * 34 : 0;
+                nr = r * 1.08 + sss * 1.1 + spec;
+                ng = g * 1.05 + sss * 0.4 + spec;
+                nb = b * 1.02 + spec;
+              } else if (s.styleId === 'chibi') {
+                const q = Math.round(lum / 64) * 64;
+                const k = lum > 1 ? (lum * 0.35 + q * 0.65) / lum : 0;
+                nr = r * k * 1.15 + 24;
+                ng = g * k * 1.12 + 22;
+                nb = b * k * 1.18 + 26;
+              } else if (s.styleId === 'comic_pop_art') {
+                nr = Math.round(r / 85) * 85;
+                ng = Math.round(g / 85) * 85;
+                nb = Math.round(b / 85) * 85;
+                const rx = x * 0.866 - y * 0.5;
+                const ry = x * 0.5 + y * 0.866;
+                const gx = ((rx % 7) + 7) % 7 - 3.5;
+                const gy = ((ry % 7) + 7) % 7 - 3.5;
+                const dotR = (1 - lum / 255) * 2.9;
+                if (lum > 50 && lum < 235 && gx * gx + gy * gy < dotR * dotR) {
+                  nr *= 0.6; ng *= 0.6; nb *= 0.6;
+                }
+              } else {
+                const ridge = Math.sin(x * 0.55 + Math.sin(y * 0.38) * 2.1) * Math.cos(y * 0.47) * 11;
+                nr = Math.min(230, r * 1.05 + 8 + ridge);
+                ng = Math.min(224, g * 1.0 + 4 + ridge);
+                nb = Math.min(212, b * 0.93 + ridge * 0.8);
+              }
+
+              out[p]     = r * (1 - blend) + Math.max(0, Math.min(255, nr)) * blend;
+              out[p + 1] = g * (1 - blend) + Math.max(0, Math.min(255, ng)) * blend;
+              out[p + 2] = b * (1 - blend) + Math.max(0, Math.min(255, nb)) * blend;
+              out[p + 3] = 255;
+            }
+          }
+
+          this.ctx.putImageData(new ImageData(out, w, h), 0, 0);
+          return { w, h, ms: performance.now() - t0 };
+        }
+      }
+
+      /* =======================================================================
+         5. ASCII ENGINE (60FPS Offscreen Sampler + LUT + Effects + Grid Cache)
+         ======================================================================= */
+      class AsciiEngine {
+        constructor(stateMgr, shaderOverlay) {
+          this.stateMgr = stateMgr;
+          this.shader = shaderOverlay;
+
+          this.canvas = document.getElementById('asciiCanvas');
+          this.ctx = this.canvas.getContext('2d', { alpha: false });
+          this.compareCanvas = document.getElementById('sourceCompareCanvas');
+          this.compareCtx = this.compareCanvas.getContext('2d', { alpha: false });
+
+          this.sampleCanvas = document.createElement('canvas');
+          this.sampleCtx = this.sampleCanvas.getContext('2d', { willReadFrequently: true });
+          this.textCanvas = document.createElement('canvas');
+          this.textCtx = this.textCanvas.getContext('2d');
+
+          this.charAspectRatio = 0.58;
+          this.lutChars = new Array(256);
+          this.lutBucket = new Uint8Array(256);
+          this.alphaBuckets = [];
+          this.lastGrid = { cols: 0, rows: 0, chars: [], lums: [] };
+
+          this.fpsFrames = 0;
+          this.fpsLastTime = performance.now();
+          this.currentFps = 60;
+          this.lastRenderMs = 0;
+
+          this.measureFont();
+          this.rebuildLUT();
+        }
+
+        measureFont() {
+          const probe = 200;
+          this.textCtx.font = `600 ${probe}px ${MONO_FONT}`;
+          const w = this.textCtx.measureText('MMMMMMMMMM').width / 10;
+          const r = w / probe;
+          if (r > 0.35 && r < 0.95) this.charAspectRatio = r;
+        }
+
+        rebuildLUT() {
+          const s = this.stateMgr.get();
+          const preset = PresetManager.getPreset(s.presetId);
+          const [r, g, b] = preset.rgb;
+
+          this.alphaBuckets = [];
+          for (let i = 0; i < 16; i++) {
+            const a = (0.36 + (0.64 * i) / 15).toFixed(3);
+            this.alphaBuckets.push(`rgba(${r}, ${g}, ${b}, ${a})`);
+          }
+
+          const rampStr = s.ramp && s.ramp.length > 0 ? s.ramp : '@%#*+=-:. ';
+          const lastIdx = rampStr.length - 1;
+
+          for (let lum = 0; lum < 256; lum++) {
+            let n = lum / 255;
+            if (s.gamma !== 1.0) n = Math.pow(n, 1 / s.gamma);
+            n = (n - 0.5) * s.contrast + 0.5 + s.brightness;
+            if (n < 0) n = 0;
+            else if (n > 1) n = 1;
+
+            const charNorm = s.invert ? n : 1 - n;
+            this.lutChars[lum] = rampStr[Math.round(charNorm * lastIdx)];
+            const intensity = s.invert ? 1 - n : n;
+            this.lutBucket[lum] = Math.round(intensity * 15);
+          }
+        }
+
+        render(sampleSrc, originalCompareSrc = sampleSrc, nowMs = performance.now()) {
+          if (!sampleSrc) return null;
+          const t0 = performance.now();
+          const s = this.stateMgr.get();
+          const preset = PresetManager.getPreset(s.presetId);
+
+          const cols = s.density;
+          const renderW = Math.max(1200, cols * 10);
+          const renderH = Math.max(160, Math.round((renderW * sampleSrc.height) / sampleSrc.width));
+
+          const cellW = renderW / cols;
+          const idealCellH = cellW / this.charAspectRatio;
+          const rows = Math.max(1, Math.round(renderH / idealCellH));
+          const cellH = renderH / rows;
+          const fontSize = Math.max(6, Math.min(cellH * 0.96, (cellW / this.charAspectRatio) * 1.02));
+
+          if (this.canvas.width !== renderW || this.canvas.height !== renderH) {
+            this.canvas.width = renderW;
+            this.canvas.height = renderH;
+            this.textCanvas.width = renderW;
+            this.textCanvas.height = renderH;
+            this.compareCanvas.width = renderW;
+            this.compareCanvas.height = renderH;
+          }
+          if (this.sampleCanvas.width !== cols || this.sampleCanvas.height !== rows) {
+            this.sampleCanvas.width = cols;
+            this.sampleCanvas.height = rows;
+          }
+
+          this.shader.applyStageTransform(s, renderW, renderH);
+
+          this.sampleCtx.save();
+          this.sampleCtx.clearRect(0, 0, cols, rows);
+          this.sampleCtx.imageSmoothingEnabled = true;
+          this.sampleCtx.imageSmoothingQuality = s.sourceType === 'image' ? 'high' : 'medium';
+          if (sampleSrc.mirror) {
+            this.sampleCtx.translate(cols, 0);
+            this.sampleCtx.scale(-1, 1);
+          }
+          this.sampleCtx.drawImage(sampleSrc.el, 0, 0, cols, rows);
+          this.sampleCtx.restore();
+
+          if ((s.splitCompare || s.holdOriginal) && originalCompareSrc) {
+            this.compareCtx.save();
+            this.compareCtx.clearRect(0, 0, renderW, renderH);
+            if (originalCompareSrc.mirror) {
+              this.compareCtx.translate(renderW, 0);
+              this.compareCtx.scale(-1, 1);
+            }
+            this.compareCtx.drawImage(originalCompareSrc.el, 0, 0, renderW, renderH);
+            this.compareCtx.restore();
+          }
+
+          let pixels;
+          try {
+            pixels = this.sampleCtx.getImageData(0, 0, cols, rows).data;
+          } catch (err) {
+            if (err && err.name === 'SecurityError' && typeof window._onCanvasTaintFallback === 'function') {
+              window._onCanvasTaintFallback();
+            }
+            return null;
+          }
+          const totalCells = cols * rows;
+          if (this.lastGrid.chars.length !== totalCells) {
+            this.lastGrid.chars = new Array(totalCells);
+            this.lastGrid.lums = new Uint8Array(totalCells);
+          }
+          this.lastGrid.cols = cols;
+          this.lastGrid.rows = rows;
+
+          this.textCtx.clearRect(0, 0, renderW, renderH);
+          this.textCtx.font = `600 ${fontSize.toFixed(2)}px ${MONO_FONT}`;
+          this.textCtx.textAlign = 'center';
+          this.textCtx.textBaseline = 'middle';
+
+          let lastStyle = '';
+          const isGlitch = preset.effect === 'glitch';
+          const isMatrix = preset.effect === 'matrix';
+          const isFire = preset.effect === 'fire';
+          const phase = nowMs * 0.004;
+
+          for (let r = 0; r < rows; r++) {
+            const y = (r + 0.5) * cellH;
+            const rowOffset = r * cols * 4;
+            const cellOffset = r * cols;
+            const rowJitter = isGlitch && (Math.sin(r * 1.9 + phase * 4) > 0.92)
+              ? (Math.sin(phase * 17 + r) * cellW * 1.8)
+              : 0;
+
+            for (let c = 0; c < cols; c++) {
+              const i = rowOffset + c * 4;
+              const a = pixels[i + 3];
+              const idxCell = cellOffset + c;
+
+              if (a <= 5) {
+                this.lastGrid.chars[idxCell] = ' ';
+                this.lastGrid.lums[idxCell] = 0;
+                continue;
+              }
+
+              let lum = (54 * pixels[i] + 183 * pixels[i + 1] + 19 * pixels[i + 2]) >> 8;
+              if (a < 255) lum = (lum * a) >> 8;
+
+              if (isMatrix) {
+                lum = Math.max(0, Math.min(255, Math.round(lum + Math.sin(c * 0.7 - phase * 2.1 + (c % 5)) * 22)));
+              } else if (isFire) {
+                lum = Math.max(0, Math.min(255, Math.round(lum + Math.sin(r * 0.5 + phase * 3.5 + c * 0.3) * 18)));
+              }
+
+              const ch = this.lutChars[lum];
+              this.lastGrid.chars[idxCell] = ch;
+              this.lastGrid.lums[idxCell] = lum;
+              if (ch === ' ') continue;
+
+              const style = this.alphaBuckets[this.lutBucket[lum]];
+              if (style !== lastStyle) {
+                this.textCtx.fillStyle = style;
+                lastStyle = style;
+              }
+              this.textCtx.fillText(ch, (c + 0.5) * cellW + rowJitter, y);
+            }
+          }
+
+          const bloomFrac = s.bloom / 100;
+          const pulseMod = preset.effect === 'pulse' ? (0.85 + 0.15 * Math.sin(phase * 1.6)) : 1.0;
+
+          this.ctx.fillStyle = SCREEN_BG;
+          this.ctx.fillRect(0, 0, renderW, renderH);
+
+          if (bloomFrac > 0.02) {
+            this.ctx.save();
+            this.ctx.shadowColor = `rgba(${preset.rgb.join(', ')}, ${(0.78 * bloomFrac * pulseMod).toFixed(2)})`;
+            this.ctx.shadowBlur = Math.max(4, Math.round(fontSize * 0.9 * bloomFrac));
+            this.ctx.globalAlpha = 0.72 * bloomFrac;
+            this.ctx.drawImage(this.textCanvas, 0, 0);
+            this.ctx.restore();
+
+            this.ctx.save();
+            this.ctx.shadowColor = preset.hex;
+            this.ctx.shadowBlur = Math.max(1, Math.round(fontSize * 0.32 * bloomFrac));
+            this.ctx.drawImage(this.textCanvas, 0, 0);
+            this.ctx.restore();
+          } else {
+            this.ctx.drawImage(this.textCanvas, 0, 0);
+          }
+
+          this.lastRenderMs = performance.now() - t0;
+          this.fpsFrames++;
+          if (nowMs - this.fpsLastTime >= 450) {
+            this.currentFps = Math.round((this.fpsFrames * 1000) / (nowMs - this.fpsLastTime));
+            this.fpsFrames = 0;
+            this.fpsLastTime = nowMs;
+          }
+          return { cols, rows, fps: this.currentFps, ms: this.lastRenderMs };
+        }
+
+        getRawText() {
+          const { cols, rows, chars } = this.lastGrid;
+          if (!cols || !rows) return '';
+          const lines = [];
+          for (let r = 0; r < rows; r++) {
+            const start = r * cols;
+            lines.push(chars.slice(start, start + cols).join('').replace(/\s+$/, ''));
+          }
+          return lines.join('\n');
+        }
+      }
+
+      /* =======================================================================
+         6. EXPORT CONTROLLER
+         ======================================================================= */
+      class ExportController {
+        constructor(asciiEngine, styleEngine, stateMgr, notify, captureSourceBlobFn) {
+          this.ascii = asciiEngine;
+          this.style = styleEngine;
+          this.stateMgr = stateMgr;
+          this.notify = notify;
+          this.captureSourceBlob = captureSourceBlobFn;
+          this.recorder = null;
+          this.recordingTimer = null;
+        }
+
+        getActiveCanvas() {
+          return this.stateMgr.get().engineMode === 'style' ? this.style.canvas : this.ascii.canvas;
+        }
+
+        exportImage(format = 'png') {
+          const c = this.getActiveCanvas();
+          if (!c.width || !c.height) return;
+          const s = this.stateMgr.get();
+          const mime = format === 'webp' ? 'image/webp' : 'image/png';
+          const tag = s.engineMode === 'style' ? s.styleId : s.presetId;
+          const a = document.createElement('a');
+          a.download = `phosphor-ix-${s.engineMode}-${tag}-${Date.now()}.${format}`;
+          a.href = c.toDataURL(mime, 0.95);
+          a.click();
+          this.notify(`Saved ${format.toUpperCase()} (${c.width}×${c.height})`);
+        }
+
+        copyImage() {
+          const c = this.getActiveCanvas();
+          if (!c.width || !c.height) return;
+          if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+            this.notify('Image clipboard not supported in this browser.', true);
+            return;
+          }
+          c.toBlob(async (blob) => {
+            if (!blob) return;
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+              this.notify(`Copied ${c.width}×${c.height} image to clipboard`);
+            } catch {
+              this.notify('Clipboard image permission denied.', true);
+            }
+          }, 'image/png');
+        }
+
+        exportTxt() {
+          const txt = this.ascii.getRawText();
+          if (!txt) return;
+          const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.download = `phosphor-ix-${this.stateMgr.get().presetId}.txt`;
+          a.href = url;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          this.notify(`Exported TXT (${txt.length.toLocaleString()} chars)`);
+        }
+
+        async copyClipboard() {
+          const txt = this.ascii.getRawText();
+          if (!txt) return;
+          try {
+            await navigator.clipboard.writeText(txt);
+          } catch {
+            const ta = document.createElement('textarea');
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          this.notify(`Copied ${txt.length.toLocaleString()} characters to clipboard`);
+        }
+
+        async exportViaBackend(fmt) {
+          const s = this.stateMgr.get();
+          if (!s.backendOnline || s.apiBase === null) {
+            this.notify('Start FastAPI server (uvicorn server:app --port 8000) for API GIF/MP4 exports.', true);
+            return;
+          }
+          try {
+            this.notify(`Rendering high-res ${fmt.toUpperCase()} on backend...`, false, true);
+            const blob = await this.captureSourceBlob(s.engineMode === 'hybrid' && s.activeStylizedImg ? s.activeStylizedImg : null);
+            if (!blob) return;
+
+            const preset = PresetManager.getPreset(s.presetId);
+            const fd = new FormData();
+            fd.append('image', blob, 'source.png');
+            fd.append('format', fmt);
+            fd.append('palette', preset.backend || 'green');
+            fd.append('effect', preset.effect === 'none' ? 'none' : preset.effect);
+            fd.append('export_width', String(Math.max(60, Math.min(260, s.density))));
+            fd.append('brightness', String(Math.max(0.2, Math.min(2.5, 1.0 + s.brightness))));
+            fd.append('contrast', String(Math.max(0.2, Math.min(3.0, s.contrast))));
+            fd.append('ramp', s.ramp || '@%#*+=-:. ');
+            fd.append('background', SCREEN_BG);
+            fd.append('export_seconds', '2.0');
+
+            const resp = await fetch(`${s.apiBase}/api/export-ascii`, { method: 'POST', body: fd });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const outBlob = await resp.blob();
+            const url = URL.createObjectURL(outBlob);
+            const a = document.createElement('a');
+            a.download = `phosphor-ix-ascii.${fmt}`;
+            a.href = url;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            this.notify(`Downloaded backend ASCII ${fmt.toUpperCase()}`);
+          } catch (err) {
+            this.notify(`Backend export failed: ${err.message}`, true);
+          }
+        }
+
+        toggleWebmLoop(btnEl) {
+          if (this.recorder && this.recorder.state === 'recording') {
+            clearTimeout(this.recordingTimer);
+            this.recorder.stop();
+            return;
+          }
+          const c = this.getActiveCanvas();
+          if (!c.captureStream || typeof MediaRecorder === 'undefined') {
+            this.notify('WebM recording is not supported in this browser.', true);
+            return;
+          }
+          try {
+            const stream = c.captureStream(30);
+            const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+              ? 'video/webm;codecs=vp9'
+              : 'video/webm';
+            const chunks = [];
+            this.recorder = new MediaRecorder(stream, { mimeType: mime });
+            this.recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+            this.recorder.onstop = () => {
+              btnEl.classList.remove('active');
+              btnEl.textContent = 'WebM Loop';
+              const blob = new Blob(chunks, { type: 'video/webm' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.download = `phosphor-ix-loop-${Date.now()}.webm`;
+              a.href = url;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+              this.notify('Exported animated WebM loop');
+            };
+            this.recorder.start();
+            btnEl.classList.add('active');
+            btnEl.textContent = 'Recording 4s...';
+            this.notify('Recording 4s animated WebM loop...', false, true);
+            this.recordingTimer = setTimeout(() => {
+              if (this.recorder && this.recorder.state === 'recording') this.recorder.stop();
+            }, 4000);
+          } catch {
+            this.notify('Unable to start WebM capture.', true);
+          }
+        }
+      }
+
+      /* =======================================================================
+         7. BOOTSTRAP & LENS WORKSTATION WIRING
+         ======================================================================= */
+      const stateMgr = new StateManager();
+      const shader = new CrtShaderOverlay();
+      const styleEngine = new StyleEngine(stateMgr, shader);
+      const asciiEngine = new AsciiEngine(stateMgr, shader);
+
+      const toastStack = document.getElementById('toastStack');
+      let toastTimer = null;
+      function showToast(msg, isError = false, isLoading = false) {
+        clearTimeout(toastTimer);
+        toastStack.innerHTML = '';
+        const el = document.createElement('div');
+        el.className = `toast${isError ? ' error' : ''}${isLoading ? ' loading' : ''}`;
+        el.textContent = msg;
+        toastStack.appendChild(el);
+        if (!isLoading) {
+          toastTimer = setTimeout(() => el.remove(), 3000);
+        }
+      }
+
+      const mediaVideo = document.getElementById('mediaVideo');
+      let currentImage = null;
+      let currentObjectUrl = null;
+      let mediaStream = null;
+      let rafId = null;
+      let genAbortCtrl = null;
+      let genTimerInterval = null;
+
+      const captureCanvas = document.createElement('canvas');
+      const captureCtx = captureCanvas.getContext('2d');
+      function captureSourceBlob(overrideImg = null) {
+        return new Promise((resolve) => {
+          const src = overrideImg
+            ? { el: overrideImg, width: overrideImg.naturalWidth || overrideImg.width, height: overrideImg.naturalHeight || overrideImg.height, mirror: false }
+            : getActiveSource();
+          if (!src) return resolve(null);
+          captureCanvas.width = src.width;
+          captureCanvas.height = src.height;
+          captureCtx.save();
+          captureCtx.clearRect(0, 0, src.width, src.height);
+          if (src.mirror) {
+            captureCtx.translate(src.width, 0);
+            captureCtx.scale(-1, 1);
+          }
+          captureCtx.drawImage(src.el, 0, 0, src.width, src.height);
+          captureCtx.restore();
+          captureCanvas.toBlob((blob) => resolve(blob), 'image/png');
+        });
+      }
+
+      const exporter = new ExportController(asciiEngine, styleEngine, stateMgr, showToast, captureSourceBlob);
+
+      // UI Elements
+      const perfBadge = document.getElementById('perfBadge');
+      const sourceReadout = document.getElementById('sourceReadout');
+      const gridReadout = document.getElementById('gridReadout');
+      const crtScreen = document.getElementById('crtScreen');
+      const coordInspector = document.getElementById('coordInspector');
+      const dropOverlay = document.getElementById('dropOverlay');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const mirrorBtn = document.getElementById('mirrorBtn');
+      const webcamBtn = document.getElementById('webcamBtn');
+      const webcamPillLabel = document.getElementById('webcamPillLabel');
+      const splitBtn = document.getElementById('splitBtn');
+      const holdCompareBtn = document.getElementById('holdCompareBtn');
+      const wipeLine = document.getElementById('wipeLine');
+      const wipeAfterTag = document.getElementById('wipeAfterTag');
+      const providerBadge = document.getElementById('providerBadge');
+      const backendBanner = document.getElementById('backendBanner');
+      const generateBtn = document.getElementById('generateBtn');
+      const cancelGenBtn = document.getElementById('cancelGenBtn');
+      const shutterWrap = document.getElementById('shutterWrap');
+      const shutterBtn = document.getElementById('shutterBtn');
+      const shutterCore = document.getElementById('shutterCore');
+      const genProgressWrap = document.getElementById('genProgressWrap');
+      const genProgressLabel = document.getElementById('genProgressLabel');
+      const genTimerLabel = document.getElementById('genTimerLabel');
+      const historyFilmstrip = document.getElementById('historyFilmstrip');
+      const historyBadgeCount = document.getElementById('historyBadgeCount');
+      const historyLabel = document.getElementById('historyLabel');
+      const customPromptInput = document.getElementById('customPromptInput');
+      const lensCarousel = document.getElementById('lensCarousel');
+      const inspectorDock = document.getElementById('inspectorDock');
+
+      // Responsive Drawer / Bottom Sheet Toggle
+      function isMobileOrTablet() { return window.innerWidth <= 1024; }
+
+      function setSheetOpen(open) {
+        stateMgr.update({ sheetOpen: open });
+        document.body.classList.toggle('sheet-open', open);
+      }
+
+      function toggleDrawerOrSheet() {
+        if (isMobileOrTablet()) {
+          setSheetOpen(!stateMgr.get().sheetOpen);
+        } else {
+          const next = !stateMgr.get().inspectorCollapsed;
+          stateMgr.update({ inspectorCollapsed: next });
+          document.body.classList.toggle('inspector-collapsed', next);
+          requestAnimationFrame(() => renderOnce());
+        }
+      }
+
+      document.getElementById('drawerToggleBtn').addEventListener('click', toggleDrawerOrSheet);
+      document.getElementById('tunePillBtn').addEventListener('click', toggleDrawerOrSheet);
+      document.getElementById('sheetBackdrop').addEventListener('click', () => setSheetOpen(false));
+
+      // Touch swipe-down to close bottom sheet
+      let sheetStartY = 0;
+      const sheetHandle = document.getElementById('sheetHandle');
+      sheetHandle.addEventListener('touchstart', (e) => {
+        sheetStartY = e.touches[0].clientY;
+      }, { passive: true });
+      sheetHandle.addEventListener('touchmove', (e) => {
+        const dy = e.touches[0].clientY - sheetStartY;
+        if (dy > 45) setSheetOpen(false);
+      }, { passive: true });
+      sheetHandle.addEventListener('click', () => setSheetOpen(false));
+
+      // Probe FastAPI Server
+      async function probeBackend() {
+        const candidates = window.location.protocol.startsWith('http')
+          ? ['', 'http://127.0.0.1:8000']
+          : ['http://127.0.0.1:8000'];
+
+        for (const base of candidates) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 1400);
+            const resp = await fetch(`${base}/api/health`, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && data.status === 'ok') {
+                stateMgr.update({
+                  apiBase: base,
+                  backendOnline: true,
+                  backendProvider: data.active_provider || 'local-fallback'
+                });
+                providerBadge.textContent = `API: ${String(data.active_provider).toUpperCase()}`;
+                providerBadge.classList.add('online');
+                updateBackendBanner();
+                return;
+              }
+            }
+          } catch {
+            // Try next candidate
+          }
+        }
+        stateMgr.update({ apiBase: null, backendOnline: false, backendProvider: 'offline' });
+        providerBadge.textContent = 'CLIENT FALLBACK';
+        providerBadge.classList.remove('online');
+        updateBackendBanner();
+      }
+
+      function updateBackendBanner() {
+        const s = stateMgr.get();
+        const show = !s.backendOnline && !s.bannerDismissed && s.engineMode !== 'ascii';
+        backendBanner.classList.toggle('visible', show);
+      }
+
+      document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+        stateMgr.update({ bannerDismissed: true });
+        updateBackendBanner();
+      });
+
+      // Build Snapchat-Style Circular Lens Carousel (5 AI Style Lenses + 8 ASCII CRT Lenses)
+      function buildLensCarousel() {
+        lensCarousel.innerHTML = '';
+
+        // AI Lenses
+        PresetManager.styles.forEach((st) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lens-item';
+          btn.dataset.lensType = 'style';
+          btn.dataset.style = st.id;
+          btn.title = st.title;
+          btn.innerHTML = `
+            <span class="lens-circle" style="background:${st.grad}">${st.svg}</span>
+            <span class="lens-label"><span class="lens-kind-dot" style="background:#fff"></span>${st.short}</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectArtStyle(st.id);
+            const mode = stateMgr.get().engineMode;
+            if (mode === 'ascii') setEngineMode('style');
+            else renderOnce();
+            btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          });
+          lensCarousel.appendChild(btn);
+        });
+
+        // ASCII CRT Lenses
+        PresetManager.presets.forEach((p, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lens-item';
+          btn.dataset.lensType = 'ascii';
+          btn.dataset.preset = p.id;
+          btn.title = `${p.label} (Key ${idx + 1})`;
+          btn.innerHTML = `
+            <span class="lens-circle" style="background:radial-gradient(circle at 35% 35%, rgba(${p.rgb.join(',')},0.35), rgba(5,10,5,0.92));color:${p.hex};font-family:var(--font-mono);font-size:15px;font-weight:800;">
+              ${p.id === 'matrix' ? '01' : p.id === 'glitch' ? '⚡' : 'CRT'}
+            </span>
+            <span class="lens-label"><span class="lens-kind-dot" style="background:${p.hex}"></span>${p.short}</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectPreset(p.id);
+            const mode = stateMgr.get().engineMode;
+            if (mode === 'style') setEngineMode('ascii');
+            btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          });
+          lensCarousel.appendChild(btn);
+        });
+
+        syncLensActiveStates();
+      }
+
+      function syncLensActiveStates() {
+        const s = stateMgr.get();
+        Array.from(lensCarousel.children).forEach((btn) => {
+          const isStyle = btn.dataset.lensType === 'style';
+          let active = false;
+          if (s.engineMode === 'style') active = isStyle && btn.dataset.style === s.styleId;
+          else if (s.engineMode === 'ascii') active = !isStyle && btn.dataset.preset === s.presetId;
+          else active = (isStyle && btn.dataset.style === s.styleId) || (!isStyle && btn.dataset.preset === s.presetId);
+          btn.classList.toggle('active', active);
+        });
+      }
+
+      function selectArtStyle(id) {
+        const st = PresetManager.getStyle(id);
+        stateMgr.update({ styleId: st.id });
+        syncLensActiveStates();
+        if (!stateMgr.get().activeStylizedImg && stateMgr.get().engineMode !== 'ascii') {
+          renderOnce();
+        }
+      }
+
+      function selectPreset(id) {
+        const preset = PresetManager.getPreset(id);
+        stateMgr.update({ presetId: preset.id });
+        shader.applyPresetTheme(preset);
+        asciiEngine.rebuildLUT();
+        syncLensActiveStates();
+        ensureRenderMode();
+      }
+
+      // Top 3-Tab Mode Switcher
+      const modeTabs = Array.from(document.querySelectorAll('.mode-tab'));
+      function setEngineMode(mode) {
+        stateMgr.update({ engineMode: mode });
+        document.body.classList.remove('mode-ascii', 'mode-style', 'mode-hybrid');
+        document.body.classList.add(`mode-${mode}`);
+        modeTabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
+        wipeAfterTag.textContent = mode === 'style' ? 'AI LENS' : (mode === 'hybrid' ? 'HYBRID CRT' : 'ASCII CRT');
+        syncLensActiveStates();
+        updateBackendBanner();
+        ensureRenderMode();
+      }
+      modeTabs.forEach((t) => t.addEventListener('click', () => setEngineMode(t.dataset.mode)));
+
+      function getActiveSource() {
+        const s = stateMgr.get();
+        if (s.sourceType === 'webcam' || s.sourceType === 'video') {
+          if (mediaVideo.readyState >= 2 && mediaVideo.videoWidth > 0) {
+            return {
+              el: mediaVideo,
+              width: mediaVideo.videoWidth,
+              height: mediaVideo.videoHeight,
+              mirror: s.sourceType === 'webcam' && s.mirror
+            };
+          }
+          return null;
+        }
+        if (currentImage && currentImage.naturalWidth > 0) {
+          return { el: currentImage, width: currentImage.naturalWidth, height: currentImage.naturalHeight, mirror: false };
+        }
+        return null;
+      }
+
+      function renderOnce(now = performance.now()) {
+        const src = getActiveSource();
+        if (!src) return;
+        const s = stateMgr.get();
+        const isAnimated = rafId !== null;
+
+        if (s.engineMode === 'ascii') {
+          const stats = asciiEngine.render(src, src, now);
+          if (stats) {
+            gridReadout.textContent = `${stats.cols}×${stats.rows}`;
+            perfBadge.textContent = isAnimated ? `${stats.fps} FPS` : `${stats.ms.toFixed(1)}ms`;
+          }
+        } else if (s.engineMode === 'style') {
+          if (s.activeStylizedImg) {
+            const stStats = styleEngine.renderGeneratedImage(s.activeStylizedImg, src, true);
+            if (stStats) {
+              gridReadout.textContent = `${PresetManager.getStyle(s.styleId).badge}`;
+              perfBadge.textContent = s.backendProvider.toUpperCase();
+            }
+          } else {
+            const stStats = styleEngine.renderLocalFallback(src, true);
+            if (stStats) {
+              gridReadout.textContent = `${PresetManager.getStyle(s.styleId).badge} PREVIEW`;
+              perfBadge.textContent = `${stStats.ms.toFixed(0)}ms`;
+            }
+          }
+        } else {
+          let styledSource;
+          if (s.activeStylizedImg) {
+            styledSource = {
+              el: s.activeStylizedImg,
+              width: s.activeStylizedImg.naturalWidth,
+              height: s.activeStylizedImg.naturalHeight,
+              mirror: false
+            };
+          } else {
+            styleEngine.renderLocalFallback(src, false);
+            styledSource = {
+              el: styleEngine.canvas,
+              width: styleEngine.canvas.width,
+              height: styleEngine.canvas.height,
+              mirror: false
+            };
+          }
+          const aStats = asciiEngine.render(styledSource, src, now);
+          if (aStats) {
+            gridReadout.textContent = `${PresetManager.getStyle(s.styleId).badge}→${aStats.cols}×${aStats.rows}`;
+            perfBadge.textContent = isAnimated ? `${aStats.fps} FPS` : `${aStats.ms.toFixed(1)}ms`;
+          }
+        }
+      }
+
+      // History Filmstrip (Last 6 Generated Variations)
+      function addHistoryEntry(styleId, imgEl, dataUrl, provider) {
+        const s = stateMgr.get();
+        const st = PresetManager.getStyle(styleId);
+        const entry = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          styleId,
+          badge: st.badge,
+          title: st.title,
+          img: imgEl,
+          url: dataUrl,
+          provider
+        };
+        const nextHistory = [entry, ...s.history].slice(0, 6);
+        stateMgr.update({
+          history: nextHistory,
+          activeStylizedImg: imgEl,
+          activeStylizedUrl: dataUrl
+        });
+        renderHistoryFilmstrip(entry.id);
+      }
+
+      function renderHistoryFilmstrip(activeId) {
+        const list = stateMgr.get().history;
+        historyBadgeCount.textContent = `${list.length}/6`;
+        historyLabel.textContent = `${list.length} / 6`;
+        historyFilmstrip.innerHTML = '';
+        if (!list.length) {
+          historyFilmstrip.innerHTML = '<div class="history-empty">Generated AI Lens results appear here</div>';
+          return;
+        }
+        list.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `film-thumb${item.id === activeId ? ' active' : ''}`;
+          btn.title = `${item.title} (${item.provider})`;
+          btn.innerHTML = `<img src="${item.url}" alt="${item.title}" /><span>${item.badge}</span>`;
+          btn.addEventListener('click', () => {
+            stateMgr.update({
+              styleId: item.styleId,
+              activeStylizedImg: item.img,
+              activeStylizedUrl: item.url
+            });
+            syncLensActiveStates();
+            renderHistoryFilmstrip(item.id);
+            if (stateMgr.get().engineMode === 'ascii') setEngineMode('style');
+            else renderOnce();
+          });
+          historyFilmstrip.appendChild(btn);
+        });
+      }
+
+      // Generate Transformation via /api/stylize (or instant fallback)
+      async function generateTransformation() {
+        const src = getActiveSource();
+        if (!src) {
+          showToast('Load a photo or start the camera first.', true);
+          return;
+        }
+        if (genAbortCtrl) {
+          genAbortCtrl.abort();
+          return;
+        }
+
+        const s = stateMgr.get();
+        // If user taps shutter while in ASCII CRT mode with webcam, freeze/snapshot or switch to AI Lens if desired
+        if (s.engineMode === 'ascii' && s.sourceType === 'webcam') {
+          togglePause();
+          return;
+        }
+
+        genAbortCtrl = new AbortController();
+        const stMeta = PresetManager.getStyle(s.styleId);
+        const tStart = performance.now();
+
+        generateBtn.disabled = true;
+        cancelGenBtn.style.display = 'inline-flex';
+        shutterBtn.classList.add('generating');
+        shutterCore.textContent = 'STOP';
+        genProgressWrap.classList.add('active');
+        genProgressLabel.textContent = `RENDERING ${stMeta.short.toUpperCase()}...`;
+        genTimerLabel.textContent = '0.0s';
+        showToast(`Rendering ${stMeta.title} Lens...`, false, true);
+
+        clearInterval(genTimerInterval);
+        genTimerInterval = setInterval(() => {
+          genTimerLabel.textContent = `${((performance.now() - tStart) / 1000).toFixed(1)}s`;
+        }, 100);
+
+        try {
+          if (!s.backendOnline || s.apiBase === null) {
+            await probeBackend();
+          }
+          const latest = stateMgr.get();
+
+          if (latest.backendOnline && latest.apiBase !== null) {
+            const blob = await captureSourceBlob();
+            if (!blob) throw new Error('Unable to capture frame.');
+
+            const fd = new FormData();
+            fd.append('image', blob, 'source.png');
+            fd.append('style', latest.styleId);
+            fd.append('strength', String(latest.strength));
+            fd.append('custom_prompt', customPromptInput.value.trim());
+
+            const resp = await fetch(`${latest.apiBase}/api/stylize`, {
+              method: 'POST',
+              body: fd,
+              signal: genAbortCtrl.signal
+            });
+
+            if (!resp.ok) {
+              const errText = await resp.text();
+              throw new Error(errText || `HTTP ${resp.status}`);
+            }
+
+            const provider = resp.headers.get('X-Style-Provider') || 'backend';
+            const outBlob = await resp.blob();
+            const outUrl = URL.createObjectURL(outBlob);
+
+            await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.onload = () => {
+                addHistoryEntry(latest.styleId, img, outUrl, provider);
+                stateMgr.update({ backendProvider: provider });
+                renderOnce();
+                showToast(`${stMeta.title} ready (${provider})`);
+                resolve();
+              };
+              img.onerror = () => reject(new Error('Failed to decode generated PNG.'));
+              img.src = outUrl;
+            });
+          } else {
+            styleEngine.renderLocalFallback(src, true);
+            const fallbackUrl = styleEngine.canvas.toDataURL('image/png');
+            await new Promise((resolve) => {
+              const img = new Image();
+              img.onload = () => {
+                addHistoryEntry(latest.styleId, img, fallbackUrl, 'client-fallback');
+                renderOnce();
+                showToast(`${stMeta.title} rendered (client fallback)`);
+                resolve();
+              };
+              img.src = fallbackUrl;
+            });
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            showToast('Generation cancelled');
+          } else {
+            showToast(`Lens failed: ${err.message}`, true);
+          }
+        } finally {
+          clearInterval(genTimerInterval);
+          generateBtn.disabled = false;
+          cancelGenBtn.style.display = 'none';
+          shutterBtn.classList.remove('generating');
+          shutterCore.textContent = 'LENS';
+          genProgressWrap.classList.remove('active');
+          genAbortCtrl = null;
+        }
+      }
+
+      generateBtn.addEventListener('click', generateTransformation);
+      shutterBtn.addEventListener('click', generateTransformation);
+      cancelGenBtn.addEventListener('click', () => { if (genAbortCtrl) genAbortCtrl.abort(); });
+
+      // 1-Click Send to ASCII CRT
+      document.getElementById('sendToAsciiBtn').addEventListener('click', () => {
+        const s = stateMgr.get();
+        if (s.activeStylizedUrl) {
+          loadImageUrl(s.activeStylizedUrl, `${PresetManager.getStyle(s.styleId).badge}_LENS.PNG`, false);
+          setEngineMode('ascii');
+          showToast('Lens piped into ASCII CRT');
+        } else {
+          styleEngine.renderLocalFallback(getActiveSource(), true);
+          const url = styleEngine.canvas.toDataURL('image/png');
+          loadImageUrl(url, `${PresetManager.getStyle(s.styleId).badge}_LENS.PNG`, false);
+          setEngineMode('ascii');
+          showToast('Preview piped into ASCII CRT');
+        }
+      });
+
+      function startLoop() {
+        stopLoop();
+        const tick = (now) => {
+          const s = stateMgr.get();
+          const preset = PresetManager.getPreset(s.presetId);
+          const needsAnim = s.sourceType !== 'image' || (s.engineMode !== 'style' && preset.effect !== 'none');
+          if (!needsAnim) { rafId = null; return; }
+          renderOnce(now);
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function stopLoop() {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      }
+
+      function ensureRenderMode() {
+        const s = stateMgr.get();
+        const preset = PresetManager.getPreset(s.presetId);
+        if (s.sourceType !== 'image' || (s.engineMode !== 'style' && preset.effect !== 'none')) {
+          startLoop();
+        } else {
+          stopLoop();
+          renderOnce();
+        }
+      }
+
+      function stopWebcam(restoreImage = true) {
+        if (mediaStream) { mediaStream.getTracks().forEach((t) => t.stop()); mediaStream = null; }
+        mediaVideo.srcObject = null;
+        webcamBtn.classList.remove('active');
+        webcamBtn.setAttribute('aria-pressed', 'false');
+        webcamPillLabel.textContent = 'Cam';
+        mirrorBtn.style.display = 'none';
+        pauseBtn.style.display = 'none';
+        shutterWrap.classList.remove('cam-active');
+        if (restoreImage) {
+          stateMgr.update({ sourceType: 'image', paused: false });
+          if (currentImage) {
+            sourceReadout.textContent = `SRC: ${stateMgr.get().sourceName}`;
+          }
+          ensureRenderMode();
+        }
+      }
+
+      async function toggleWebcam() {
+        if (stateMgr.get().sourceType === 'webcam') {
+          stopWebcam(true);
+          showToast('Camera stopped');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Camera unavailable in this browser context.', true);
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          mediaStream = stream;
+          mediaVideo.srcObject = stream;
+          await mediaVideo.play();
+          stateMgr.update({ sourceType: 'webcam', paused: false, activeStylizedImg: null, activeStylizedUrl: null });
+          webcamBtn.classList.add('active');
+          webcamBtn.setAttribute('aria-pressed', 'true');
+          webcamPillLabel.textContent = 'Stop';
+          mirrorBtn.style.display = 'inline-flex';
+          pauseBtn.style.display = 'inline-flex';
+          shutterWrap.classList.add('cam-active');
+          sourceReadout.textContent = 'LIVE CAM';
+          showToast('Live camera active');
+          ensureRenderMode();
+        } catch {
+          stopWebcam(true);
+          showToast('Camera permission denied or unavailable.', true);
+        }
+      }
+
+      function generateFallbackPortraitDataUrl() {
+        const c = document.createElement('canvas');
+        c.width = 960;
+        c.height = 540;
+        const g = c.getContext('2d');
+        const bg = g.createLinearGradient(0, 0, 960, 540);
+        bg.addColorStop(0, '#1e2722');
+        bg.addColorStop(0.5, '#19181c');
+        bg.addColorStop(1, '#261d14');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 960, 540);
+
+        const win = g.createRadialGradient(130, 220, 20, 130, 220, 240);
+        win.addColorStop(0, 'rgba(215, 240, 235, 0.55)');
+        win.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = win;
+        g.fillRect(0, 0, 480, 540);
+
+        const lamp = g.createRadialGradient(740, 250, 10, 740, 250, 220);
+        lamp.addColorStop(0, 'rgba(255, 196, 110, 0.85)');
+        lamp.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = lamp;
+        g.fillRect(420, 0, 540, 540);
+
+        g.fillStyle = '#bfb1d2';
+        g.beginPath();
+        g.ellipse(480, 540, 210, 175, 0, Math.PI, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = '#1b171b';
+        g.beginPath();
+        g.ellipse(480, 225, 115, 132, 0, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = '#d9a47f';
+        g.beginPath();
+        g.ellipse(480, 230, 82, 100, 0, 0, Math.PI * 2);
+        g.fill();
+
+        g.strokeStyle = '#e5dccb';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(444, 218, 26, 0, Math.PI * 2);
+        g.moveTo(470, 218);
+        g.lineTo(490, 218);
+        g.arc(516, 218, 26, 0, Math.PI * 2);
+        g.stroke();
+
+        g.fillStyle = '#1d1616';
+        g.beginPath();
+        g.arc(444, 218, 6, 0, Math.PI * 2);
+        g.arc(516, 218, 6, 0, Math.PI * 2);
+        g.fill();
+
+        g.strokeStyle = '#733e36';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(480, 255, 24, 0.15 * Math.PI, 0.85 * Math.PI);
+        g.stroke();
+        return c.toDataURL('image/png');
+      }
+
+      function loadImageUrl(url, name, isObjectUrl = false, clearGenerated = false, onErrorFallback = null) {
+        const img = new Image();
+        img.onload = () => {
+          if (currentObjectUrl && currentObjectUrl !== url) URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = isObjectUrl ? url : null;
+          currentImage = img;
+          if (stateMgr.get().sourceType === 'webcam') stopWebcam(false);
+          mediaVideo.pause();
+          mediaVideo.removeAttribute('src');
+          pauseBtn.style.display = 'none';
+          mirrorBtn.style.display = 'none';
+          shutterWrap.classList.remove('cam-active');
+
+          const patch = {
+            sourceType: 'image',
+            sourceVersion: stateMgr.get().sourceVersion + 1,
+            sourceName: name.toUpperCase(),
+            paused: false
+          };
+          if (clearGenerated) {
+            patch.activeStylizedImg = null;
+            patch.activeStylizedUrl = null;
+          }
+          stateMgr.update(patch);
+          sourceReadout.textContent = `SRC: ${name.toUpperCase()}`;
+          ensureRenderMode();
+        };
+        img.onerror = () => {
+          if (isObjectUrl) URL.revokeObjectURL(url);
+          if (typeof onErrorFallback === 'function') {
+            onErrorFallback();
+            return;
+          }
+          showToast('Unable to decode image file.', true);
+        };
+        img.src = url;
+      }
+
+      function loadDefaultSample() {
+        loadImageUrl(
+          DEFAULT_PORTRAIT_URL,
+          'PORTRAIT.PNG',
+          false,
+          true,
+          () => loadImageUrl(generateFallbackPortraitDataUrl(), 'PORTRAIT.PNG', false, true)
+        );
+      }
+
+      window._onCanvasTaintFallback = () => {
+        if (!currentImage || currentImage.src.startsWith('data:')) return;
+        loadImageUrl(generateFallbackPortraitDataUrl(), 'PORTRAIT.PNG', false, true);
+      };
+
+      function loadVideoFile(file) {
+        if (stateMgr.get().sourceType === 'webcam') stopWebcam(false);
+        if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = URL.createObjectURL(file);
+        mediaVideo.src = currentObjectUrl;
+        mediaVideo.play().then(() => {
+          stateMgr.update({
+            sourceType: 'video',
+            sourceVersion: stateMgr.get().sourceVersion + 1,
+            sourceName: file.name.toUpperCase(),
+            paused: false,
+            activeStylizedImg: null,
+            activeStylizedUrl: null
+          });
+          pauseBtn.style.display = 'inline-flex';
+          mirrorBtn.style.display = 'none';
+          sourceReadout.textContent = file.name.toUpperCase();
+          showToast(`Playing ${file.name}`);
+          ensureRenderMode();
+        }).catch(() => showToast('Unable to play video file.', true));
+      }
+
+      function handleFile(file) {
+        if (!file) return;
+        document.querySelectorAll('.sample-chip').forEach((c) => c.classList.remove('active'));
+        if (file.type.startsWith('video/')) loadVideoFile(file);
+        else if (file.type.startsWith('image/')) {
+          loadImageUrl(URL.createObjectURL(file), file.name, true, true);
+          showToast(`Loaded ${file.name}`);
+        } else {
+          showToast('Unsupported file. Drop JPG, PNG, WebP, GIF, MP4, or WebM.', true);
+        }
+      }
+
+      document.querySelectorAll('.sample-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.sample-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          const key = chip.dataset.sample;
+          if (key === 'portrait') loadDefaultSample();
+          else {
+            const label = key === 'cyber_city' ? 'CYBER_CITY.PNG' : 'WAVE_FIELD.PNG';
+            loadImageUrl(PresetManager.generateSampleDataUrl(key), label, false, true);
+          }
+        });
+      });
+
+      function bindSlider(id, valId, stateKey, formatFn, rebuildLut = false) {
+        const el = document.getElementById(id);
+        const valEl = document.getElementById(valId);
+        const applyVal = (raw) => {
+          const num = parseFloat(raw);
+          stateMgr.update({ [stateKey]: num });
+          valEl.textContent = formatFn(num);
+          if (rebuildLut) asciiEngine.rebuildLUT();
+          shader.applyOptics(stateMgr.get());
+          renderOnce();
+        };
+        el.addEventListener('input', (e) => applyVal(e.target.value));
+        el.addEventListener('dblclick', () => { el.value = el.dataset.default; applyVal(el.dataset.default); });
+      }
+
+      bindSlider('strengthSlider', 'strengthVal', 'strength', (v) => v.toFixed(2), false);
+      bindSlider('densitySlider', 'densityVal', 'density', (v) => String(Math.round(v)), false);
+      bindSlider('contrastSlider', 'contrastVal', 'contrast', (v) => `${v.toFixed(2)}×`, true);
+      bindSlider('brightnessSlider', 'brightnessVal', 'brightness', (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`, true);
+      bindSlider('gammaSlider', 'gammaVal', 'gamma', (v) => v.toFixed(2), true);
+      bindSlider('scanlineSlider', 'scanlineVal', 'scanlines', (v) => `${Math.round(v)}%`, false);
+      bindSlider('bloomSlider', 'bloomVal', 'bloom', (v) => `${Math.round(v)}%`, false);
+      bindSlider('curvatureSlider', 'curvatureVal', 'curvature', (v) => `${Math.round(v)}%`, false);
+
+      // Character Ramp & Invert
+      const rampSelect = document.getElementById('rampSelect');
+      const rampInput = document.getElementById('rampInput');
+      const invertBtn = document.getElementById('invertBtn');
+      const rampModeTag = document.getElementById('rampModeTag');
+
+      rampSelect.addEventListener('change', (e) => {
+        const val = PresetManager.ramps[e.target.value] || PresetManager.ramps.classic;
+        rampInput.value = val;
+        stateMgr.update({ rampKey: e.target.value, ramp: val });
+        asciiEngine.rebuildLUT();
+        renderOnce();
+      });
+
+      rampInput.addEventListener('input', (e) => {
+        stateMgr.update({ ramp: e.target.value });
+        asciiEngine.rebuildLUT();
+        renderOnce();
+      });
+
+      function toggleInvert() {
+        const inv = !stateMgr.get().invert;
+        stateMgr.update({ invert: inv });
+        invertBtn.classList.toggle('active', inv);
+        invertBtn.setAttribute('aria-pressed', String(inv));
+        rampModeTag.textContent = inv ? 'LO→HI' : 'HI→LO';
+        asciiEngine.rebuildLUT();
+        renderOnce();
+      }
+      invertBtn.addEventListener('click', toggleInvert);
+
+      // Upload, Webcam, Pause, Mirror
+      const fileInput = document.getElementById('fileInput');
+      document.getElementById('uploadBtn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+        fileInput.value = '';
+      });
+      webcamBtn.addEventListener('click', toggleWebcam);
+
+      function togglePause() {
+        const s = stateMgr.get();
+        if (s.sourceType === 'image') return;
+        const nextPaused = !s.paused;
+        stateMgr.update({ paused: nextPaused });
+        if (nextPaused) mediaVideo.pause(); else mediaVideo.play();
+        pauseBtn.classList.toggle('active', nextPaused);
+        pauseBtn.setAttribute('aria-pressed', String(nextPaused));
+        pauseBtn.textContent = nextPaused ? 'Resume' : 'Freeze';
+        showToast(nextPaused ? 'Frame frozen' : 'Playback resumed');
+      }
+      pauseBtn.addEventListener('click', togglePause);
+
+      mirrorBtn.addEventListener('click', () => {
+        const m = !stateMgr.get().mirror;
+        stateMgr.update({ mirror: m });
+        mirrorBtn.classList.toggle('active', m);
+        mirrorBtn.setAttribute('aria-pressed', String(m));
+      });
+
+      // Press-and-Hold to Reveal Original (Touch & Mouse)
+      function startHoldCompare(e) {
+        e.preventDefault();
+        stateMgr.update({ holdOriginal: true });
+        holdCompareBtn.classList.add('active');
+        shader.applyOptics(stateMgr.get());
+        renderOnce();
+      }
+      function endHoldCompare() {
+        if (!stateMgr.get().holdOriginal) return;
+        stateMgr.update({ holdOriginal: false });
+        holdCompareBtn.classList.remove('active');
+        shader.applyOptics(stateMgr.get());
+      }
+      holdCompareBtn.addEventListener('pointerdown', startHoldCompare);
+      holdCompareBtn.addEventListener('pointerup', endHoldCompare);
+      holdCompareBtn.addEventListener('pointercancel', endHoldCompare);
+      holdCompareBtn.addEventListener('pointerleave', endHoldCompare);
+
+      // Split Compare & Wipe Handle
+      function toggleSplitCompare() {
+        const next = !stateMgr.get().splitCompare;
+        stateMgr.update({ splitCompare: next });
+        splitBtn.classList.toggle('active', next);
+        splitBtn.setAttribute('aria-pressed', String(next));
+        shader.applyOptics(stateMgr.get());
+        renderOnce();
+      }
+      splitBtn.addEventListener('click', toggleSplitCompare);
+
+      let draggingWipe = false;
+      wipeLine.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        draggingWipe = true;
+        wipeLine.setPointerCapture(e.pointerId);
+      });
+      wipeLine.addEventListener('pointermove', (e) => {
+        if (!draggingWipe) return;
+        const rect = crtScreen.getBoundingClientRect();
+        const pct = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
+        stateMgr.update({ wipePercent: pct });
+        shader.applyOptics(stateMgr.get());
+      });
+      wipeLine.addEventListener('pointerup', () => { draggingWipe = false; });
+
+      // Pan & Zoom + Coordinate Inspector
+      let isPanning = false;
+      let panStart = { x: 0, y: 0 };
+
+      document.querySelectorAll('.zoom-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stateMgr.update({ zoomMode: btn.dataset.zoom, panX: 0, panY: 0 });
+          renderOnce();
+        });
+      });
+
+      crtScreen.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.stage-overlay-top') || e.target.closest('.lens-dock-overlay') || e.target.closest('.wipe-line')) return;
+        isPanning = true;
+        crtScreen.classList.add('panning');
+        const s = stateMgr.get();
+        panStart = { x: e.clientX - s.panX, y: e.clientY - s.panY };
+        crtScreen.setPointerCapture(e.pointerId);
+      });
+
+      crtScreen.addEventListener('pointermove', (e) => {
+        if (isPanning) {
+          stateMgr.update({ panX: e.clientX - panStart.x, panY: e.clientY - panStart.y });
+          renderOnce();
+        }
+        const s = stateMgr.get();
+        if (s.engineMode === 'style') {
+          const rect = styleEngine.canvas.getBoundingClientRect();
+          if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+            const px = Math.floor(((e.clientX - rect.left) / rect.width) * styleEngine.canvas.width);
+            const py = Math.floor(((e.clientY - rect.top) / rect.height) * styleEngine.canvas.height);
+            coordInspector.innerHTML = `PX:<strong>${px}</strong> PY:<strong>${py}</strong> • <strong>${PresetManager.getStyle(s.styleId).badge}</strong>`;
+            coordInspector.classList.add('visible');
+          } else {
+            coordInspector.classList.remove('visible');
+          }
+          return;
+        }
+        const rect = asciiEngine.canvas.getBoundingClientRect();
+        const { cols, rows, chars, lums } = asciiEngine.lastGrid;
+        if (cols > 0 && rows > 0 && e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          const gx = Math.min(cols - 1, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * cols)));
+          const gy = Math.min(rows - 1, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * rows)));
+          const idx = gy * cols + gx;
+          const ch = chars[idx] === ' ' ? 'SPC' : `'${chars[idx]}'`;
+          coordInspector.innerHTML =
+            `X:<strong>${String(gx).padStart(3, '0')}</strong> Y:<strong>${String(gy).padStart(3, '0')}</strong> • CHAR:<strong>${ch}</strong> • LUM:<strong>${String(lums[idx]).padStart(3, '0')}</strong>`;
+          coordInspector.classList.add('visible');
+        } else {
+          coordInspector.classList.remove('visible');
+        }
+      });
+
+      crtScreen.addEventListener('pointerup', () => { isPanning = false; crtScreen.classList.remove('panning'); });
+      crtScreen.addEventListener('pointerleave', () => coordInspector.classList.remove('visible'));
+
+      // Drag and Drop
+      let dragDepth = 0;
+      window.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          e.preventDefault(); dragDepth++; dropOverlay.classList.add('visible');
+        }
+      });
+      window.addEventListener('dragover', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+        }
+      });
+      window.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dropOverlay.classList.remove('visible');
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault(); dragDepth = 0; dropOverlay.classList.remove('visible');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+      });
+
+      // Exports
+      document.getElementById('headerExportBtn').addEventListener('click', () => exporter.exportImage('png'));
+      document.getElementById('exportPngBtn').addEventListener('click', () => exporter.exportImage('png'));
+      document.getElementById('exportWebpBtn').addEventListener('click', () => exporter.exportImage('webp'));
+      document.getElementById('copyImageBtn').addEventListener('click', () => exporter.copyImage());
+      document.getElementById('exportTxtBtn').addEventListener('click', () => exporter.exportTxt());
+      document.getElementById('copyAsciiBtn').addEventListener('click', () => exporter.copyClipboard());
+      document.getElementById('backendGifBtn').addEventListener('click', () => exporter.exportViaBackend('gif'));
+      document.getElementById('backendMp4Btn').addEventListener('click', () => exporter.exportViaBackend('mp4'));
+      const recordWebmBtn = document.getElementById('recordWebmBtn');
+      recordWebmBtn.addEventListener('click', () => exporter.toggleWebmLoop(recordWebmBtn));
+
+      // Cinema Mode & Shortcuts Modal
+      const shortcutsModal = document.getElementById('shortcutsModal');
+      function toggleCinemaMode() {
+        const next = !stateMgr.get().cinemaMode;
+        stateMgr.update({ cinemaMode: next });
+        document.body.classList.toggle('cinema-mode', next);
+        requestAnimationFrame(() => renderOnce());
+      }
+      document.getElementById('cinemaBtn').addEventListener('click', toggleCinemaMode);
+      document.getElementById('theaterBtn').addEventListener('click', toggleCinemaMode);
+      document.getElementById('exitCinemaBtn').addEventListener('click', toggleCinemaMode);
+
+      document.getElementById('shortcutsBtn').addEventListener('click', () => shortcutsModal.classList.add('open'));
+      document.getElementById('closeModalBtn').addEventListener('click', () => shortcutsModal.classList.remove('open'));
+      shortcutsModal.addEventListener('click', (e) => {
+        if (e.target === shortcutsModal) shortcutsModal.classList.remove('open');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === rampInput || document.activeElement === rampSelect || document.activeElement === customPromptInput) return;
+        const key = e.key.toLowerCase();
+        if (key === ' ') { e.preventDefault(); togglePause(); }
+        else if (key === 'i') toggleInvert();
+        else if (key === 'c') toggleSplitCompare();
+        else if (key === 'h') toggleCinemaMode();
+        else if (e.key === '?') shortcutsModal.classList.toggle('open');
+        else if (e.key === 'Escape') {
+          shortcutsModal.classList.remove('open');
+          lightboxModal.classList.remove('open');
+          setSheetOpen(false);
+        } else if (e.key >= '1' && e.key <= '8') {
+          const preset = PresetManager.presets[parseInt(e.key, 10) - 1];
+          if (preset) selectPreset(preset.id);
+        }
+      });
+
+      /* =======================================================================
+         8. LANDING PAGE, 5-STEP WORKFLOW TOUR & LIGHTBOX
+         ======================================================================= */
+      const SHOWCASE_STEPS = [
+        {
+          num: '01',
+          tab: 'Load Source',
+          pill: 'STEP 01 // LOAD YOUR SOURCE',
+          title: 'Upload Any Photo or Start Live Webcam',
+          desc: 'Drag and drop images, pick from built-in sample portraits, or stream 1080p webcam video directly on laptop, tablet, or mobile.',
+          cta: 'Try Live Capture →',
+          img: 'assets/showcase/step1.png',
+          mode: 'ascii',
+          openSheet: false
+        },
+        {
+          num: '02',
+          tab: 'AI Lenses',
+          pill: 'STEP 02 // AI LENS TRANSFORMATION',
+          title: 'Apply Snapchat-Style AI Lenses with Split Comparison',
+          desc: 'Instantly restyle portraits into 3D Pixar / Disney, Anime & Manga, Chibi, Comic / Pop Art, or Claymation, with a live Before/After split slider and custom style intensity controls.',
+          cta: 'Try AI Lenses →',
+          img: 'assets/showcase/step2.png',
+          mode: 'style',
+          openSheet: false
+        },
+        {
+          num: '03',
+          tab: 'ASCII CRT',
+          pill: 'STEP 03 // REAL-TIME ASCII CRT ENGINE',
+          title: 'Convert Images into Authentic Phosphor ASCII Terminals',
+          desc: 'Fine-tune grid density, contrast, scanlines, character ramps, and classic CRT phosphor palettes (Green, Amber, Cyan, Matrix).',
+          cta: 'Try ASCII CRT →',
+          img: 'assets/showcase/step3.png',
+          mode: 'ascii',
+          openSheet: false
+        },
+        {
+          num: '04',
+          tab: 'Hybrid Fusion',
+          pill: 'STEP 04 // HYBRID FUSION: AI STYLE → ASCII',
+          title: 'Fuse AI Stylization Directly into an ASCII Matrix',
+          desc: 'Combine both engines—render your subject in 3D Pixar or Anime style first, then pipe the stylized output live into glowing multi-color ASCII characters.',
+          cta: 'Try Hybrid Fusion →',
+          img: 'assets/showcase/step4.png',
+          mode: 'hybrid',
+          openSheet: false
+        },
+        {
+          num: '05',
+          tab: 'Export Studio',
+          pill: 'STEP 05 // EXPORT & MULTI-FORMAT DOWNLOAD',
+          title: 'Export High-Res PNG, Raw TXT, Animated GIF & MP4',
+          desc: 'Download crisp print-ready PNGs, copy raw ASCII text to your clipboard in one click, or export looping GIFs and MP4 videos across desktop and mobile.',
+          cta: 'Open Export Studio →',
+          img: 'assets/showcase/step5.png',
+          mode: 'hybrid',
+          openSheet: true
+        }
+      ];
+
+      let activeStepIdx = 0;
+      let lightboxIdx = 0;
+
+      function attachShowcaseFallback(imgEl, step) {
+        imgEl.onerror = () => {
+          if (imgEl.dataset.fallbackApplied) return;
+          imgEl.dataset.fallbackApplied = '1';
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540"><rect width="960" height="540" fill="#080A0D"/><rect x="24" y="24" width="912" height="492" rx="18" fill="#10141A" stroke="#00E676" stroke-opacity="0.4"/><text x="480" y="245" fill="#00E676" font-family="monospace" font-size="24" font-weight="bold" text-anchor="middle">${step.pill}</text><text x="480" y="290" fill="#94A3B8" font-family="sans-serif" font-size="18" text-anchor="middle">${step.title}</text></svg>`;
+          imgEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        };
+      }
+
+      function enterStudio(mode = null, openExportSheet = false) {
+        document.body.classList.remove('view-home');
+        document.body.classList.add('view-studio');
+        if (mode) setEngineMode(mode);
+        if (openExportSheet && isMobileOrTablet()) setSheetOpen(true);
+        else if (openExportSheet && stateMgr.get().inspectorCollapsed) toggleDrawerOrSheet();
+        requestAnimationFrame(() => {
+          asciiEngine.measureFont();
+          renderOnce();
+        });
+      }
+
+      function enterHome() {
+        document.body.classList.remove('view-studio');
+        document.body.classList.add('view-home');
+        setSheetOpen(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      const tourTabs = document.getElementById('tourTabs');
+      const tourImage = document.getElementById('tourImage');
+      const tourStepPill = document.getElementById('tourStepPill');
+      const tourTitle = document.getElementById('tourTitle');
+      const tourDesc = document.getElementById('tourDesc');
+      const tourCtaBtn = document.getElementById('tourCtaBtn');
+      const tourMobileCards = document.getElementById('tourMobileCards');
+      const lightboxModal = document.getElementById('lightboxModal');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxTitle = document.getElementById('lightboxTitle');
+      const lightboxLaunchBtn = document.getElementById('lightboxLaunchBtn');
+
+      function selectTourStep(idx) {
+        activeStepIdx = Math.max(0, Math.min(SHOWCASE_STEPS.length - 1, idx));
+        const st = SHOWCASE_STEPS[activeStepIdx];
+        Array.from(tourTabs.children).forEach((b, i) => {
+          b.setAttribute('aria-selected', String(i === activeStepIdx));
+        });
+        tourImage.dataset.fallbackApplied = '';
+        attachShowcaseFallback(tourImage, st);
+        tourImage.src = st.img;
+        tourImage.alt = st.title;
+        tourStepPill.textContent = st.pill;
+        tourTitle.textContent = st.title;
+        tourDesc.textContent = st.desc;
+        tourCtaBtn.textContent = st.cta;
+      }
+
+      function openLightbox(idx) {
+        lightboxIdx = Math.max(0, Math.min(SHOWCASE_STEPS.length - 1, idx));
+        const st = SHOWCASE_STEPS[lightboxIdx];
+        lightboxTitle.textContent = `${st.pill} — ${st.title}`;
+        lightboxImg.dataset.fallbackApplied = '';
+        attachShowcaseFallback(lightboxImg, st);
+        lightboxImg.src = st.img;
+        lightboxImg.alt = st.title;
+        lightboxLaunchBtn.textContent = st.cta;
+        lightboxModal.classList.add('open');
+      }
+
+      // Build Desktop Tabs & Mobile Swipe Cards
+      SHOWCASE_STEPS.forEach((st, idx) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'tour-tab';
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-selected', String(idx === 0));
+        tab.innerHTML = `<span class="tour-tab-num">STEP ${st.num}</span><span class="tour-tab-label">${st.tab}</span>`;
+        tab.addEventListener('click', () => selectTourStep(idx));
+        tourTabs.appendChild(tab);
+
+        const mCard = document.createElement('article');
+        mCard.className = 'tour-m-card';
+        mCard.innerHTML = `
+          <span class="tour-step-pill">${st.pill}</span>
+          <img src="${st.img}" alt="${st.title}" loading="lazy" />
+          <h3 style="margin:0;font-size:17px;">${st.title}</h3>
+          <p style="margin:0;font-size:13px;line-height:1.5;color:#94A3B8;">${st.desc}</p>
+          <button type="button" class="landing-cta" style="width:100%;height:44px;">${st.cta}</button>
+        `;
+        const mImg = mCard.querySelector('img');
+        attachShowcaseFallback(mImg, st);
+        mImg.addEventListener('click', () => openLightbox(idx));
+        mCard.querySelector('button').addEventListener('click', () => enterStudio(st.mode, st.openSheet));
+        tourMobileCards.appendChild(mCard);
+      });
+
+      const heroImg = document.querySelector('#heroPreviewCard img');
+      if (heroImg) attachShowcaseFallback(heroImg, SHOWCASE_STEPS[3]);
+
+      document.getElementById('heroPreviewCard').addEventListener('click', () => openLightbox(3));
+      document.getElementById('tourMediaWrap').addEventListener('click', () => openLightbox(activeStepIdx));
+      tourCtaBtn.addEventListener('click', () => {
+        const st = SHOWCASE_STEPS[activeStepIdx];
+        enterStudio(st.mode, st.openSheet);
+      });
+
+      document.getElementById('navLaunchBtn').addEventListener('click', () => enterStudio());
+      document.getElementById('heroLaunchBtn').addEventListener('click', () => enterStudio());
+      document.getElementById('studioHomeBtn').addEventListener('click', enterHome);
+
+      document.querySelectorAll('[data-launch-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => enterStudio(btn.dataset.launchMode, false));
+      });
+
+      document.querySelectorAll('[data-tour-jump]').forEach((link) => {
+        link.addEventListener('click', () => {
+          const stepIdx = parseInt(link.dataset.tourJump, 10);
+          if (!Number.isNaN(stepIdx)) selectTourStep(stepIdx);
+        });
+      });
+
+      document.getElementById('lightboxCloseBtn').addEventListener('click', () => lightboxModal.classList.remove('open'));
+      document.getElementById('lightboxPrevBtn').addEventListener('click', () => openLightbox((lightboxIdx + SHOWCASE_STEPS.length - 1) % SHOWCASE_STEPS.length));
+      document.getElementById('lightboxNextBtn').addEventListener('click', () => openLightbox((lightboxIdx + 1) % SHOWCASE_STEPS.length));
+      lightboxLaunchBtn.addEventListener('click', () => {
+        lightboxModal.classList.remove('open');
+        const st = SHOWCASE_STEPS[lightboxIdx];
+        enterStudio(st.mode, st.openSheet);
+      });
+      lightboxModal.addEventListener('click', (e) => {
+        if (e.target === lightboxModal) lightboxModal.classList.remove('open');
+      });
+
+      if (window.location.hash === '#studio') {
+        enterStudio();
+      }
+
+      new ResizeObserver(() => {
+        if (document.body.classList.contains('view-studio')) renderOnce();
+      }).observe(crtScreen);
+
+      buildLensCarousel();
+      shader.applyPresetTheme(PresetManager.getPreset('green'));
+      shader.applyOptics(stateMgr.get());
+      loadDefaultSample();
+      probeBackend();
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          asciiEngine.measureFont();
+          renderOnce();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
