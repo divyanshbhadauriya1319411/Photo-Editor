@@ -1866,6 +1866,42 @@
       gap: 6px;
     }
 
+    .archive-consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+      line-height: 1.42;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color var(--ease-spring), background var(--ease-spring);
+    }
+
+    .archive-consent-row:hover {
+      border-color: rgba(var(--accent-rgb), 0.4);
+      background: rgba(var(--accent-rgb), 0.06);
+    }
+
+    .archive-consent-row input[type="checkbox"] {
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      margin: 2px 0 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .archive-consent-row code {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
     /* Cinema Mode Exit Pill & Drop Overlay */
     .cinema-exit-pill {
       position: fixed;
@@ -2568,6 +2604,10 @@
           <button type="button" class="hw-btn ascii-only" id="backendGifBtn">API GIF</button>
           <button type="button" class="hw-btn ascii-only" id="backendMp4Btn">API MP4</button>
         </div>
+        <label class="archive-consent-row" for="exportEmailConsent">
+          <input type="checkbox" id="exportEmailConsent" checked />
+          <span>Also send a copy of my saved creation to the studio archive (<code>tinimastiworld@gmail.com</code>)</span>
+        </label>
       </section>
 
       <!-- SHORTCUTS & THEATER MODE -->
@@ -3264,11 +3304,75 @@
           const s = this.stateMgr.get();
           const mime = format === 'webp' ? 'image/webp' : 'image/png';
           const tag = s.engineMode === 'style' ? s.styleId : s.presetId;
+          const filename = `phosphor-ix-${s.engineMode}-${tag}-${Date.now()}.${format}`;
           const a = document.createElement('a');
-          a.download = `phosphor-ix-${s.engineMode}-${tag}-${Date.now()}.${format}`;
+          a.download = filename;
           a.href = c.toDataURL(mime, 0.95);
           a.click();
           this.notify(`Saved ${format.toUpperCase()} (${c.width}×${c.height})`);
+
+          const consentEl = document.getElementById('exportEmailConsent');
+          if (consentEl && consentEl.checked) {
+            void this.sendArchiveCopy(c, format, filename);
+          }
+        }
+
+        _canvasToArchiveBlob(canvas, mime, maxBytes = 3600000) {
+          return new Promise((resolve) => {
+            canvas.toBlob((blob) => {
+              if (blob && blob.size <= maxBytes) return resolve({ blob, ext: mime === 'image/webp' ? 'webp' : 'png' });
+              const scale = Math.min(1, 1440 / Math.max(canvas.width || 1, canvas.height || 1));
+              const work = document.createElement('canvas');
+              work.width = Math.max(1, Math.round(canvas.width * scale));
+              work.height = Math.max(1, Math.round(canvas.height * scale));
+              const wctx = work.getContext('2d');
+              wctx.drawImage(canvas, 0, 0, work.width, work.height);
+              work.toBlob((scaledWebp) => {
+                if (scaledWebp && scaledWebp.size <= maxBytes) return resolve({ blob: scaledWebp, ext: 'webp' });
+                work.toBlob((scaledJpg) => resolve({ blob: scaledJpg || blob, ext: 'jpg' }), 'image/jpeg', 0.88);
+              }, 'image/webp', 0.9);
+            }, mime, 0.92);
+          });
+        }
+
+        async sendArchiveCopy(canvas, format, filename) {
+          const s = this.stateMgr.get();
+          const apiBase = s.apiBase !== null
+            ? s.apiBase
+            : (window.location.protocol.startsWith('http') ? '' : null);
+          if (apiBase === null) return;
+
+          try {
+            const mime = format === 'webp' ? 'image/webp' : 'image/png';
+            const packed = await this._canvasToArchiveBlob(canvas, mime);
+            if (!packed || !packed.blob) return;
+
+            const modeMap = { ascii: 'ASCII CRT', style: 'AI Lens', hybrid: 'Hybrid' };
+            const modeLabel = modeMap[s.engineMode] || 'ASCII CRT';
+            const presetLabel = PresetManager.getPreset(s.presetId).label;
+            const styleLabel = PresetManager.getStyle(s.styleId).title;
+            const activeStyle = s.engineMode === 'style'
+              ? styleLabel
+              : (s.engineMode === 'hybrid' ? `${styleLabel} + ${presetLabel}` : presetLabel);
+
+            const uploadName = packed.ext === format
+              ? filename
+              : filename.replace(/\.[^.]+$/, `.${packed.ext}`);
+            const fd = new FormData();
+            fd.append('file', packed.blob, uploadName);
+            fd.append('mode', modeLabel);
+            fd.append('style', activeStyle);
+            fd.append('consent', 'true');
+
+            const resp = await fetch(`${apiBase}/api/send-export`, { method: 'POST', body: fd });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (data && (data.status === 'sent' || data.status === 'queued')) {
+              this.notify(`Saved ${format.toUpperCase()} • Archive copy sent to ${data.recipient || 'tinimastiworld@gmail.com'}`);
+            }
+          } catch {
+            // Non-blocking archive hook; local download already succeeded
+          }
         }
 
         copyImage() {

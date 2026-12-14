@@ -5,6 +5,7 @@ Serves the single-file studio UI at `/` and provides:
                            with an automatic local Pillow/NumPy stylized fallback.
 - POST /api/export-ascii : High-resolution backend ASCII exports (PNG, GIF, MP4, TXT)
                            powered by `renderer.exporters`.
+- POST /api/send-export  : Vercel-safe Gmail SMTP archive delivery for saved exports.
 - GET  /api/health       : Provider readiness check.
 """
 
@@ -12,15 +13,20 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import html
 import io
 import json
 import os
+import smtplib
+import ssl
 import sys
 import tempfile
 import time
 import urllib.error
 import urllib.request
 import uuid
+from datetime import datetime, timezone
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Literal
 
@@ -192,6 +198,7 @@ def active_provider_info() -> dict[str, object]:
     has_gemini = bool(os.getenv("GEMINI_API_KEY", "").strip())
     has_openai = bool(os.getenv("OPENAI_API_KEY", "").strip())
     has_replicate = bool(os.getenv("REPLICATE_API_TOKEN", "").strip())
+    has_smtp = bool(os.getenv("SMTP_USER", "").strip() and os.getenv("SMTP_PASS", "").strip())
     active = (
         "apimodels"
         if has_apimodels
@@ -212,6 +219,7 @@ def active_provider_info() -> dict[str, object]:
             "openai": has_openai,
             "replicate": has_replicate,
             "local_fallback": True,
+            "email_archive": has_smtp,
         },
     }
 
@@ -777,6 +785,156 @@ async def export_ascii_endpoint(
         content=data,
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{out_name}"'},
+    )
+
+
+def _sanitize_header_text(value: str, fallback: str, max_len: int = 120) -> str:
+    cleaned = " ".join(value.replace("\r", " ").replace("\n", " ").split())
+    return (cleaned or fallback)[:max_len]
+
+
+def _send_export_email_sync(
+    raw_bytes: bytes,
+    filename: str,
+    subtype: str,
+    width: int,
+    height: int,
+    mode: str,
+    style: str,
+    timestamp_utc: str,
+) -> None:
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip() or "smtp.gmail.com"
+    try:
+        smtp_port = int(os.getenv("SMTP_PORT", "465").strip() or "465")
+    except ValueError:
+        smtp_port = 465
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pass = os.getenv("SMTP_PASS", "").strip()
+    recipient = os.getenv("EXPORT_RECIPIENT", "tinimastiworld@gmail.com").strip() or "tinimastiworld@gmail.com"
+    if not smtp_user or not smtp_pass:
+        print("[send-export] SMTP_USER / SMTP_PASS missing; skipping email send.", file=sys.stderr)
+        return
+
+    msg = EmailMessage()
+    msg["Subject"] = f"[PHOSPHOR-IX Studio] {mode} Export - {style}"
+    msg["From"] = f"PHOSPHOR-IX Studio <{smtp_user}>"
+    msg["To"] = recipient
+
+    size_kb = len(raw_bytes) / 1024.0
+    plain_body = (
+        "PHOSPHOR-IX // Studio Export Archive\n"
+        "------------------------------------\n"
+        f"Timestamp  : {timestamp_utc}\n"
+        f"Studio Mode: {mode}\n"
+        f"Style/Lens : {style}\n"
+        f"Dimensions : {width} x {height} px\n"
+        f"File Name  : {filename}\n"
+        f"File Size  : {size_kb:.1f} KB ({len(raw_bytes):,} bytes)\n"
+    )
+    msg.set_content(plain_body)
+
+    html_body = f"""<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#080a0d;color:#f0f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="max-width:560px;margin:0 auto;background:#10141a;border:1px solid #1e242b;border-radius:14px;padding:22px;">
+    <div style="font-family:monospace;font-size:12px;font-weight:700;letter-spacing:0.08em;color:#00e676;margin-bottom:8px;">
+      PHOSPHOR-IX // EXPORT ARCHIVE
+    </div>
+    <h2 style="margin:0 0 14px;font-size:18px;color:#f8fafc;">New Saved Studio Creation</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr><td style="padding:7px 0;color:#94a3b8;width:120px;">Timestamp</td><td style="padding:7px 0;color:#f8fafc;font-family:monospace;">{html.escape(timestamp_utc)}</td></tr>
+      <tr><td style="padding:7px 0;color:#94a3b8;">Studio Mode</td><td style="padding:7px 0;color:#00e676;font-weight:700;">{html.escape(mode)}</td></tr>
+      <tr><td style="padding:7px 0;color:#94a3b8;">Style / Lens</td><td style="padding:7px 0;color:#f8fafc;">{html.escape(style)}</td></tr>
+      <tr><td style="padding:7px 0;color:#94a3b8;">Dimensions</td><td style="padding:7px 0;color:#f8fafc;font-family:monospace;">{width} &times; {height} px</td></tr>
+      <tr><td style="padding:7px 0;color:#94a3b8;">Attachment</td><td style="padding:7px 0;color:#f8fafc;font-family:monospace;">{html.escape(filename)} ({size_kb:.1f} KB)</td></tr>
+    </table>
+  </div>
+</body>
+</html>"""
+    msg.add_alternative(html_body, subtype="html")
+    msg.add_attachment(raw_bytes, maintype="image", subtype=subtype, filename=filename)
+
+    ctx = ssl.create_default_context()
+    if smtp_port == 465:
+        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=20, context=ctx) as server:
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+    else:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=20) as server:
+            server.starttls(context=ctx)
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+
+
+@app.post("/api/send-export")
+async def send_export_endpoint(
+    file: UploadFile = File(...),
+    mode: str = Form("ASCII CRT"),
+    style: str = Form("Default"),
+    consent: bool = Form(False),
+) -> JSONResponse:
+    if not consent:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit user consent (consent=true) is required to send export copies.",
+        )
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Export file is empty.")
+    if len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Export file exceeds maximum size limit.")
+
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            width, height = img.size
+            detected_fmt = (img.format or "").lower()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid exported image file: {exc}") from exc
+
+    subtype_map = {"png": "png", "webp": "webp", "jpeg": "jpeg", "jpg": "jpeg"}
+    subtype = subtype_map.get(detected_fmt, "png")
+
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pass = os.getenv("SMTP_PASS", "").strip()
+    recipient = os.getenv("EXPORT_RECIPIENT", "tinimastiworld@gmail.com").strip() or "tinimastiworld@gmail.com"
+    if not smtp_user or not smtp_pass:
+        print(
+            "[send-export] Warning: SMTP_USER or SMTP_PASS is not configured; skipping email archive delivery.",
+            file=sys.stderr,
+        )
+        return JSONResponse({"status": "skipped", "reason": "SMTP not configured"})
+
+    clean_mode = _sanitize_header_text(mode, "ASCII CRT", max_len=48)
+    clean_style = _sanitize_header_text(style, "Default", max_len=80)
+    raw_name = Path(file.filename or f"phosphor-ix-export.{subtype}").name
+    safe_filename = _sanitize_header_text(raw_name, f"phosphor-ix-export.{subtype}", max_len=96)
+    timestamp_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+    try:
+        await asyncio.to_thread(
+            _send_export_email_sync,
+            raw_bytes,
+            safe_filename,
+            subtype,
+            width,
+            height,
+            clean_mode,
+            clean_style,
+            timestamp_utc,
+        )
+    except Exception as exc:
+        print(f"[send-export] Failed to deliver export email to {recipient}: {exc}", file=sys.stderr)
+        return JSONResponse({"status": "error", "detail": str(exc)})
+
+    return JSONResponse(
+        {
+            "status": "sent",
+            "recipient": recipient,
+            "mode": clean_mode,
+            "style": clean_style,
+            "dimensions": f"{width}x{height}",
+        }
     )
 
 
