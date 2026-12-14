@@ -28,11 +28,18 @@ import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 APP_ROOT = Path(__file__).resolve().parent
-WORKSPACE_ROOT = APP_ROOT.parent
-INDEX_HTML_PATH = WORKSPACE_ROOT / "index.html"
+ROOT_DIR = APP_ROOT.parent
+INDEX_HTML_PATH = ROOT_DIR / "index.html"
+ASSETS_DIR = ROOT_DIR / "assets"
+TEMP_EXPORT_DIR = (
+    Path("/tmp/ascii_output")
+    if os.environ.get("VERCEL")
+    else Path(tempfile.gettempdir()) / "ascii_output"
+)
 
 
 def _load_dotenv(env_path: Path) -> None:
@@ -159,6 +166,25 @@ def encode_png_bytes(img: Image.Image) -> bytes:
     buf = io.BytesIO()
     img.convert("RGB").save(buf, format="PNG", optimize=True)
     return buf.getvalue()
+
+
+def fit_response_png(png_bytes: bytes, max_bytes: int = 3_900_000) -> bytes:
+    """Downscale PNG responses when needed so serverless responses stay below Vercel's 4.5 MB limit."""
+    if len(png_bytes) <= max_bytes:
+        return png_bytes
+    with Image.open(io.BytesIO(png_bytes)) as src:
+        work = src.convert("RGB")
+        for _ in range(5):
+            if max(work.size) <= 640:
+                break
+            work = work.resize(
+                (max(1, int(work.width * 0.82)), max(1, int(work.height * 0.82))),
+                Image.Resampling.LANCZOS,
+            )
+            candidate = encode_png_bytes(work)
+            if len(candidate) <= max_bytes:
+                return candidate
+        return encode_png_bytes(work)
 
 
 def active_provider_info() -> dict[str, object]:
@@ -586,8 +612,8 @@ def run_stylize_pipeline(
 # ---------------------------------------------------------------------------
 
 
-ASSETS_WEB_DIR = (WORKSPACE_ROOT / "assets").resolve()
-SHOWCASE_DIR = (ASSETS_WEB_DIR / "showcase").resolve()
+if ASSETS_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 
 
 @app.get("/")
@@ -597,20 +623,16 @@ async def serve_index() -> FileResponse:
     return FileResponse(INDEX_HTML_PATH, media_type="text/html")
 
 
-@app.get("/assets/showcase/{filename}")
-async def serve_showcase_asset(filename: str) -> FileResponse:
-    target = (SHOWCASE_DIR / filename).resolve()
-    if target.parent != SHOWCASE_DIR or not target.is_file():
-        raise HTTPException(status_code=404, detail="Showcase asset not found.")
-    return FileResponse(target)
-
-
-@app.get("/assets/{filename}")
-async def serve_web_asset(filename: str) -> FileResponse:
-    target = (ASSETS_WEB_DIR / filename).resolve()
-    if target.parent != ASSETS_WEB_DIR or not target.is_file():
-        raise HTTPException(status_code=404, detail="Asset not found.")
-    return FileResponse(target)
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon() -> Response:
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+        '<rect width="32" height="32" rx="7" fill="#060709"/>'
+        '<rect x="3" y="4" width="26" height="24" rx="4" fill="#050a05" stroke="#00E676" stroke-width="2"/>'
+        '<text x="16" y="21" text-anchor="middle" font-family="monospace" font-size="14" font-weight="bold" fill="#00E676">&gt;_</text>'
+        "</svg>"
+    )
+    return Response(content=svg, media_type="image/svg+xml")
 
 
 @app.get("/api/health")
@@ -636,6 +658,8 @@ async def stylize_endpoint(
     png_out, provider = await asyncio.to_thread(
         run_stylize_pipeline, pil_img, style, clamped_strength, custom_prompt
     )
+    if os.environ.get("VERCEL"):
+        png_out = await asyncio.to_thread(fit_response_png, png_out)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     return Response(
@@ -662,7 +686,8 @@ def _run_ascii_export_sync(
     background: str,
     export_seconds: float,
 ) -> tuple[bytes, str, str]:
-    with tempfile.TemporaryDirectory(prefix="phosphor_ix_") as tmp_dir:
+    TEMP_EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="phosphor_ix_", dir=str(TEMP_EXPORT_DIR)) as tmp_dir:
         tmp = Path(tmp_dir)
         ext = Path(filename or "input.png").suffix.lower()
         if ext not in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".mp4", ".avi", ".mov", ".mkv"}:
@@ -701,9 +726,18 @@ def _run_ascii_export_sync(
                 exporters.export_txt(src_path, cfg, out_path)
                 media_type = "text/plain; charset=utf-8"
         except ExportError as exc:
-            raise HTTPException(status_code=500, detail=str(exc)) from exc
+            msg = str(exc)
+            if "OpenCV is required" in msg:
+                raise HTTPException(
+                    status_code=501,
+                    detail="MP4 export requires OpenCV (not installed in serverless builds). Export Animated GIF or browser WebM Loop instead.",
+                ) from exc
+            raise HTTPException(status_code=500, detail=msg) from exc
 
-        return out_path.read_bytes(), media_type, f"phosphor-ix-ascii.{fmt}"
+        out_bytes = out_path.read_bytes()
+        if fmt == "png" and os.environ.get("VERCEL"):
+            out_bytes = fit_response_png(out_bytes)
+        return out_bytes, media_type, f"phosphor-ix-ascii.{fmt}"
 
 
 @app.post("/api/export-ascii")

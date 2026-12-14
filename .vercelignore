@@ -1,0 +1,14 @@
+.git/
+.vercel/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+ascii-terminal-studio/.env
+ascii-terminal-studio/output/*
+!ascii-terminal-studio/output/.gitkeep
+ascii-terminal-studio/assets/
+ascii-terminal-studio/presets/user_config.json
